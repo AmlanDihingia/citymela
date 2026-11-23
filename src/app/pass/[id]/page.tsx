@@ -80,10 +80,11 @@ export default function DigitalPassPage({
   }
 
   const handleShare = () => {
+    const eventName = ticket?.ticket_id?.startsWith('CT-') ? 'Christmas Town Guwahati' : 'Little Guwahati Festival'
     if (navigator.share) {
       navigator.share({
-        title: `City Mela Pass — ${ticket?.contact_name}`,
-        text: `Here is my official entry pass for Little Guwahati Festival / City Mela 2026. Pass ID: ${ticketId}`,
+        title: `${eventName} Pass — ${ticket?.contact_name}`,
+        text: `Here is my official entry pass for ${eventName} (City Mela 2026). Pass ID: ${ticketId}`,
         url: window.location.href,
       })
     } else {
@@ -121,29 +122,50 @@ export default function DigitalPassPage({
     )
   }
 
+  const isChristmasTown =
+    Boolean(ticket?.ticket_id?.startsWith('CT-')) ||
+    Boolean(ticket?.category?.toLowerCase().includes('christmas')) ||
+    Boolean(ticket?.stall_tier?.toLowerCase().includes('christmas'))
+
   return (
     <div className="min-h-screen bg-[#141210] text-[#1A0F0C] p-4 sm:p-6 flex flex-col items-center justify-center">
       {/* Celebratory Booking Confirmation Banner */}
       <div className="w-full max-w-sm mb-4 bg-[#1F9D55]/15 border-2 border-[#1F9D55]/50 rounded-3xl p-4 text-center text-white space-y-1 shadow-xl animate-fadeIn">
         <div className="inline-flex items-center gap-2 text-base font-black text-[#22c55e]">
           <CheckCircle2 className="w-5 h-5 text-[#22c55e]" />
-          <span>Booking Confirmed! 🎉</span>
+          <span>{isChristmasTown ? 'Christmas Pass Confirmed! 🎄' : 'Booking Confirmed! 🎉'}</span>
         </div>
         <p className="text-xs text-[#d6d3d1] leading-relaxed">
-          Your registration is confirmed! A copy of this pass has been sent to your email &amp; WhatsApp. Show this QR code at the festival gate.
+          Your registration is confirmed! A copy of this pass with your gate QR code has been emailed to you.
         </p>
       </div>
 
       {/* Wallet Pass Container */}
       <div className="w-full max-w-sm bg-[#FFFBF4] rounded-3xl overflow-hidden shadow-2xl border border-[#2a2622] relative animate-fadeIn">
         {/* Pass Header */}
-        <div className="bg-gradient-to-r from-[#B3122A] to-[#870D1F] text-white p-6 text-center relative">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFD400] text-[#111] text-[11px] font-black tracking-widest uppercase mb-2">
+        <div
+          className={`text-white p-6 text-center relative ${
+            isChristmasTown
+              ? 'bg-gradient-to-r from-[#D7102E] to-[#A80C24]'
+              : 'bg-gradient-to-r from-[#B3122A] to-[#870D1F]'
+          }`}
+        >
+          <div
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black tracking-widest uppercase mb-2 ${
+              isChristmasTown ? 'bg-[#FFE45C] text-[#2A0F12]' : 'bg-[#FFD400] text-[#111]'
+            }`}
+          >
             <Sparkles className="w-3 h-3" />
-            <span>Booking Confirmed &bull; Official Pass</span>
+            <span>{isChristmasTown ? '❄️ Christmas Town Official Pass' : 'Booking Confirmed • Official Pass'}</span>
           </div>
-          <h1 className="text-xl font-extrabold tracking-tight">Little Guwahati Festival</h1>
-          <p className="text-xs text-white/80 mt-0.5">City Mela 2026 • Children’s Day Celebration</p>
+          <h1 className="text-xl font-extrabold tracking-tight">
+            {isChristmasTown ? 'Christmas Town Guwahati' : 'Little Guwahati Festival'}
+          </h1>
+          <p className="text-xs text-white/80 mt-0.5">
+            {isChristmasTown
+              ? 'City Mela 2026 • Snow Comes to Guwahati'
+              : 'City Mela 2026 • Children’s Day Celebration'}
+          </p>
         </div>
 
         {/* Perforated Divider */}
@@ -155,7 +177,11 @@ export default function DigitalPassPage({
 
         {/* QR Code Section */}
         <div className="p-6 text-center space-y-4">
-          <div className="p-3 bg-white rounded-2xl border-2 border-[#1A0F0C] shadow-md inline-block">
+          <div
+            className={`p-3 bg-white rounded-2xl shadow-md inline-block border-2 ${
+              isChristmasTown ? 'border-[#D7102E]' : 'border-[#1A0F0C]'
+            }`}
+          >
             <img
               src={qrImageUrl}
               alt="Event Pass QR Code"
@@ -169,7 +195,11 @@ export default function DigitalPassPage({
             <div className="font-mono text-xl font-black tracking-widest text-[#1A0F0C]">
               {ticket.ticket_id || ticket.id}
             </div>
-            <div className="text-xs font-semibold text-[#7A1F2B] mt-0.5">
+            <div
+              className={`text-xs font-semibold mt-0.5 ${
+                isChristmasTown ? 'text-[#D7102E]' : 'text-[#7A1F2B]'
+              }`}
+            >
               Show this QR code at the entrance gate
             </div>
           </div>
@@ -182,7 +212,11 @@ export default function DigitalPassPage({
             </div>
             <div className="flex justify-between items-center border-b border-[#F1E9E3] pb-2">
               <span className="text-[#6B5560] font-semibold">Pass Type</span>
-              <span className="font-bold text-[#B3122A]">{ticket.stall_tier || ticket.category}</span>
+              <span
+                className={`font-bold ${isChristmasTown ? 'text-[#D7102E]' : 'text-[#B3122A]'}`}
+              >
+                {ticket.stall_tier || ticket.category}
+              </span>
             </div>
             <div className="flex justify-between items-start border-b border-[#F1E9E3] pb-2">
               <span className="text-[#6B5560] font-semibold">Includes</span>
@@ -190,22 +224,49 @@ export default function DigitalPassPage({
             </div>
             {ticket.location_area && (
               <div className="flex justify-between items-center">
-                <span className="text-[#6B5560] font-semibold">School / City</span>
+                <span className="text-[#6B5560] font-semibold">Area / City</span>
                 <span className="font-semibold text-[#2A1320]">{ticket.location_area}</span>
               </div>
             )}
           </div>
 
           {/* Event Details Box */}
-          <div className="bg-[#FFF3D6] border border-[#FFD400] rounded-xl p-3 text-xs space-y-1.5 text-left text-[#1A0F0C]">
-            <div className="flex items-center gap-2 font-bold text-[#8C5E00]">
+          <div
+            className={`border rounded-xl p-3 text-xs space-y-1.5 text-left text-[#1A0F0C] ${
+              isChristmasTown
+                ? 'bg-[#FFF7F2] border-[#F6D9DE]'
+                : 'bg-[#FFF3D6] border-[#FFD400]'
+            }`}
+          >
+            <div
+              className={`flex items-center gap-2 font-bold ${
+                isChristmasTown ? 'text-[#A80C24]' : 'text-[#8C5E00]'
+              }`}
+            >
               <Calendar className="w-4 h-4 flex-shrink-0" />
-              <span>14–15 November 2026 (11 AM – 9 PM)</span>
+              <span>
+                {isChristmasTown
+                  ? '23–27 December 2026 (4 PM – 10 PM)'
+                  : '14–15 November 2026 (11 AM – 9 PM)'}
+              </span>
             </div>
-            <div className="flex items-center gap-2 font-bold text-[#8C5E00]">
+            <div
+              className={`flex items-center gap-2 font-bold ${
+                isChristmasTown ? 'text-[#A80C24]' : 'text-[#8C5E00]'
+              }`}
+            >
               <MapPin className="w-4 h-4 flex-shrink-0" />
-              <span>Brahmaputra Riverfront, Guwahati</span>
+              <span>
+                {isChristmasTown
+                  ? 'Sati Radhika Shanti Udyan, Uzan Bazar riverfront'
+                  : 'Brahmaputra Riverfront, Guwahati'}
+              </span>
             </div>
+            {isChristmasTown && (
+              <div className="text-[11px] font-bold text-[#D7102E] pt-1 border-t border-[#F6D9DE]">
+                ❄️ Snowfall every evening at 6:00 PM &amp; 8:00 PM!
+              </div>
+            )}
           </div>
 
           {/* Action Buttons */}

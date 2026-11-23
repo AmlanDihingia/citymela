@@ -588,15 +588,34 @@
 
 .christmas-town-section .contest button {
   align-self: flex-start;
-  background: none;
+  background: var(--maroon);
+  color: var(--cream);
   border: 0;
-  padding: 6px 0;
-  font: inherit;
-  font-weight: 900;
-  color: var(--maroon);
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-family: var(--body);
+  font-weight: 800;
+  font-size: 14px;
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--maroon-deep);
+  transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.christmas-town-section .contest button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--maroon-deep);
+  background: #E51838;
+}
+
+.christmas-town-section .contest button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--maroon-deep);
 }
 
 @media (max-width: 860px) {

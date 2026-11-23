@@ -64,7 +64,15 @@ export async function POST(request: Request) {
 
     // Generate unique event pass / ticket ID
     let prefix = 'CM-STALL'
-    if (kitchenType === 'Family Pass' || category.includes('Family Pass') || source.includes('family-pass')) {
+    if (source.includes('christmas-town') || kitchenType.includes('Christmas Town') || category.includes('Christmas Town')) {
+      if (source.includes('family') || kitchenType.includes('Pass') || category.includes('Family Pass')) {
+        prefix = 'CT-PASS'
+      } else if (source.includes('contest') || source.includes('activity') || kitchenType.includes('Contest')) {
+        prefix = 'CT-ACT'
+      } else {
+        prefix = 'CT-STALL'
+      }
+    } else if (kitchenType === 'Family Pass' || category.includes('Family Pass') || source.includes('family-pass')) {
       prefix = 'LGF-PASS'
     } else if (kitchenType === 'Activity Registration' || source.includes('activity')) {
       prefix = 'LGF-ACT'
