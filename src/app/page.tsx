@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react'
 import FestivalModal from '@/components/FestivalModal'
-import ChristmasTownSection from '@/components/ChristmasTownSection'
+import BrahmaputraWinterCarnivalSection from '@/components/BrahmaputraWinterCarnivalSection'
+// import ChristmasTownSection from '@/components/ChristmasTownSection' // Hidden for now
 import { X, Sparkles, AlertCircle, Loader2 } from 'lucide-react'
 
 type FestivalId = 'lgf' | 'dd' | 'bwc'
@@ -14,7 +15,7 @@ interface FestivalTab {
 }
 
 const TABS: FestivalTab[] = [
-  { id: 'bwc', label: 'Christmas Town', dates: '23–27 Dec' },
+  { id: 'bwc', label: 'Brahmaputra Winter Carnival', dates: '28 Dec – 3 Jan' },
   // { id: 'dd', label: 'Discount Dhamaka', dates: '27 Nov – 2 Dec' },
   { id: 'lgf', label: 'Little Guwahati Festival', dates: '14–15 Nov' },
 ]
@@ -1883,10 +1884,13 @@ export default function Home() {
         </main>
       )}
 
-      {/* ============ CHRISTMAS TOWN ============ */}
+      {/* ============ BRAHMAPUTRA WINTER CARNIVAL ============ */}
       {activeTab === 'bwc' && (
-        <ChristmasTownSection />
+        <BrahmaputraWinterCarnivalSection />
       )}
+
+      {/* ============ CHRISTMAS TOWN (Hidden for now) ============ */}
+      {/* {false && activeTab === 'bwc' && <ChristmasTownSection />} */}
 
       {/* Global Footer */}
       <footer style={{ background: '#141210', color: '#a39b8f', borderTop: '1px solid #2a2622' }}>

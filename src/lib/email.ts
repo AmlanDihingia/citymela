@@ -33,6 +33,15 @@ function isChristmasTownType(data: ApplicationPayload): boolean {
   )
 }
 
+function isBwcType(data: ApplicationPayload): boolean {
+  return (
+    Boolean(data.source && data.source.startsWith('bwc-')) ||
+    Boolean(data.kitchen_type && data.kitchen_type.includes('Brahmaputra Winter Carnival')) ||
+    Boolean(data.category && data.category.startsWith('BWC')) ||
+    Boolean(data.ticket_id && data.ticket_id.startsWith('BWC-'))
+  )
+}
+
 function isSchoolType(data: ApplicationPayload): boolean {
   return (
     data.kitchen_type === 'School Championship' ||
@@ -65,6 +74,7 @@ function getTicketDetails(data: ApplicationPayload) {
 }
 
 function renderAdminEmailHtml(data: ApplicationPayload) {
+  const isBwc = isBwcType(data)
   const isChristmas = isChristmasTownType(data)
   const isFamily = isFamilyPassType(data)
   const isSchool = isSchoolType(data)
@@ -72,7 +82,9 @@ function renderAdminEmailHtml(data: ApplicationPayload) {
   const isVisitor = isVisitorType(data)
   const { ticketId, verifyUrl, qrImageUrl } = getTicketDetails(data)
 
-  const subjectTitle = isChristmas
+  const subjectTitle = isBwc
+    ? `New Brahmaputra Winter Carnival Registration (${data.category || data.kitchen_type})`
+    : isChristmas
     ? (data.source?.includes('family') ? 'New Christmas Town Family Pass' : 'New Christmas Town Contest Entry')
     : isFamily
     ? 'New Family Pass Registration'
@@ -385,7 +397,162 @@ function renderChristmasTownEmailHtml(data: ApplicationPayload) {
   `
 }
 
+function renderBwcEmailHtml(data: ApplicationPayload) {
+  const { ticketId, qrImageUrl } = getTicketDetails(data)
+  const isFamily = data.source === 'bwc-pass' || data.category?.includes('Family Pass')
+  const passBadge = isFamily ? 'BRAHMAPUTRA WINTER CARNIVAL PASS' : 'CARNIVAL REGISTRATION PASS'
+  const passCategory = data.category?.replace(/^BWC\s*-\s*/, '') || data.stall_tier || 'Family Pass'
+  const helplineNumber = '919181051445'
+  const waHelpLink = `https://wa.me/${helplineNumber}?text=${encodeURIComponent(
+    `Hi City Mela Team, I have a question regarding my Brahmaputra Winter Carnival pass ${ticketId} for ${data.contact_name}.`
+  )}`
+
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Your Brahmaputra Winter Carnival Pass — ${escapeHtml(ticketId)}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #1C1712; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #FAF6EE;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #1C1712; padding: 32px 12px;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; background-color: #251E17; border: 1px solid #4A3923; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.6);">
+          <tr>
+            <td style="height: 5px; background: linear-gradient(90deg, #A8741A, #F3EBDB, #B8862B); line-height: 5px; font-size: 0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding: 32px 28px 20px; text-align: center; background: radial-gradient(circle at top, #3B2A10 0%, #251E17 100%);">
+              <div style="display: inline-block; padding: 5px 14px; border-radius: 999px; background-color: rgba(168, 116, 26, 0.25); border: 1px solid rgba(184, 134, 43, 0.55); font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #F3EBDB; margin-bottom: 12px;">
+                CITY MELA PRESENTS &bull; 28 DEC 2026 &ndash; 3 JAN 2027
+              </div>
+              <h1 style="margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.5px; color: #ffffff; line-height: 1.2;">
+                Brahmaputra Winter Carnival
+              </h1>
+              <p style="margin: 8px 0 0; font-size: 14px; color: #E2D5C1; font-weight: 500;">
+                Your Official Digital Pass is Confirmed!
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 0 24px;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background: linear-gradient(180deg, #2D2419 0%, #1C1712 100%); border: 1px solid #5C4524; border-radius: 20px; overflow: hidden;">
+                <tr>
+                  <td style="padding: 16px 20px; background-color: #362A18; border-bottom: 1px solid #5C4524; text-align: center;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td align="left" style="font-size: 11px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #F3EBDB;">
+                          ${escapeHtml(passBadge)}
+                        </td>
+                        <td align="right" style="font-size: 11px; font-weight: 700; color: #4ADE80;">
+                          &bull; CONFIRMED
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 28px 24px 20px; text-align: center;">
+                    <div style="display: inline-block; padding: 12px; background-color: #ffffff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 3px solid #A8741A;">
+                      <img src="${qrImageUrl}" alt="Pass QR Code" width="190" height="190" style="display: block; border-radius: 6px;" />
+                    </div>
+                    <div style="margin-top: 18px;">
+                      <span style="display: inline-block; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #F3EBDB; background: rgba(168, 116, 26, 0.22); padding: 6px 18px; border-radius: 8px; border: 1px dashed rgba(184, 134, 43, 0.65);">
+                        ${escapeHtml(ticketId)}
+                      </span>
+                    </div>
+                    <div style="margin-top: 14px; font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.3px;">
+                      ${escapeHtml(data.contact_name)}
+                    </div>
+                    <div style="margin-top: 4px; font-size: 13px; font-weight: 700; color: #E8B85D; text-transform: uppercase; letter-spacing: 1px;">
+                      ${escapeHtml(passCategory)}
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 0 16px;">
+                    <div style="border-top: 2px dashed #5C4524; height: 1px; line-height: 1px; font-size: 0;">&nbsp;</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 20px 24px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td width="50%" valign="top" style="padding-bottom: 14px;">
+                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">DATES</div>
+                          <div style="font-size: 13px; font-weight: 700; color: #FAF6EE; margin-top: 3px;">28 Dec 2026 &ndash; 3 Jan 2027</div>
+                          <div style="font-size: 11px; color: #D4C5AE;">Seven days by the river</div>
+                        </td>
+                        <td width="50%" valign="top" style="padding-bottom: 14px;">
+                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">VENUE</div>
+                          <div style="font-size: 13px; font-weight: 700; color: #FAF6EE; margin-top: 3px;">Sati Radhika Shanti Udyan</div>
+                          <div style="font-size: 11px; color: #D4C5AE;">Uzan Bazar Riverfront, Guwahati</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td width="50%" valign="top" style="padding-bottom: 14px;">
+                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">WHATSAPP</div>
+                          <div style="font-size: 13px; font-weight: 700; color: #FAF6EE; margin-top: 3px; font-family: monospace;">+91 ${escapeHtml(data.whatsapp_number)}</div>
+                        </td>
+                        <td width="50%" valign="top" style="padding-bottom: 14px;">
+                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">AREA / CITY</div>
+                          <div style="font-size: 13px; font-weight: 700; color: #FAF6EE; margin-top: 3px;">${escapeHtml(data.location_area || 'Guwahati')}</div>
+                        </td>
+                      </tr>
+                      ${data.hero_dishes ? `
+                      <tr>
+                        <td colspan="2" valign="top" style="padding-top: 4px;">
+                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">REGISTRATION DETAILS</div>
+                          <div style="font-size: 12px; font-weight: 600; color: #F3EBDB; margin-top: 4px; background: rgba(168, 116, 26, 0.14); padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(184, 134, 43, 0.35);">
+                            ${escapeHtml(data.hero_dishes)}
+                          </div>
+                        </td>
+                      </tr>
+                      ` : ''}
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 14px 20px; background-color: rgba(168, 116, 26, 0.16); border-top: 1px solid #5C4524; text-align: center;">
+                    <p style="margin: 0; font-size: 12px; color: #FAF6EE; line-height: 1.5;">
+                      Present this QR code at the Lucky Draw desk every day you visit &mdash; each visit is one more entry into <strong style="color: #E8B85D;">The Great Brahmaputra Lucky Draw</strong>!
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 20px 24px 24px; text-align: center;">
+              <a href="${waHelpLink}" target="_blank" style="display: inline-block; background-color: #1F7A4D; color: #ffffff !important; text-decoration: none; font-size: 13px; font-weight: 800; padding: 12px 28px; border-radius: 999px;">
+                Questions? Chat with City Mela on WhatsApp
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 20px 24px; background-color: #14100C; border-top: 1px solid #362A18; text-align: center;">
+              <p style="margin: 0; font-size: 11px; color: #B8A790; line-height: 1.5;">
+                Brahmaputra Winter Carnival &bull; Sati Radhika Shanti Udyan, Uzan Bazar Riverfront, Guwahati<br/>
+                City Mela, a unit of YWE Studios (OPC) Private Limited &bull; <a href="https://citymela.space" style="color: #E8B85D; text-decoration: none;">citymela.space</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `
+}
+
 function renderCustomerEmailHtml(data: ApplicationPayload) {
+  if (isBwcType(data)) {
+    return renderBwcEmailHtml(data)
+  }
   if (isChristmasTownType(data)) {
     return renderChristmasTownEmailHtml(data)
   }
@@ -638,6 +805,7 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
 
   console.log(`[EMAIL] Sending from: ${FROM_EMAIL} | Admin: ${ADMIN_EMAIL} | Key prefix: ${resendApiKey?.substring(0, 8)}...`)
 
+  const isBwc = isBwcType(data)
   const isChristmas = isChristmasTownType(data)
   const isFamily = isFamilyPassType(data)
   const isSchool = isSchoolType(data)
@@ -645,7 +813,9 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
   const isVisitor = isVisitorType(data)
   const { ticketId } = getTicketDetails(data)
 
-  const adminSubject = isChristmas
+  const adminSubject = isBwc
+    ? `✨ New BWC Registration [${ticketId}]: ${data.contact_name} (${data.category || data.stall_tier})`
+    : isChristmas
     ? `🎄 New Christmas Town Pass [${ticketId}]: ${data.contact_name} (${data.stall_tier || data.category})`
     : isFamily
     ? `🎟️ New Family Pass [${ticketId}]: ${data.contact_name} (${data.stall_tier})`
@@ -657,7 +827,9 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
     ? `🔔 New Alert Signup [${ticketId}]: ${data.contact_name} (${data.category})`
     : `🔥 New Stall Application [${ticketId}]: ${data.brand_name} (${data.category})`
 
-  const customerSubject = isChristmas
+  const customerSubject = isBwc
+    ? `✨ Your Brahmaputra Winter Carnival Pass [${ticketId}] — City Mela`
+    : isChristmas
     ? `🎄 Your Christmas Town Pass [${ticketId}] — City Mela 2026`
     : isFamily
     ? `🎟️ Your Event Pass [${ticketId}] — City Mela 2026`

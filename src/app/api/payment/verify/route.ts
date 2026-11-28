@@ -46,9 +46,19 @@ export async function POST(request: Request) {
       }
     }
 
-    // Generate unique Christmas Town ticket ID
+    // Generate unique ticket ID (BWC or Christmas Town)
     const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase()
-    const prefix = applicationData.source?.includes('family') ? 'CT-PASS' : 'CT-ACT'
+    const isBwc =
+      Boolean(applicationData.source?.startsWith('bwc-')) ||
+      Boolean(applicationData.category?.startsWith('BWC')) ||
+      Boolean(applicationData.kitchen_type?.includes('Brahmaputra Winter Carnival'))
+    const prefix = isBwc
+      ? applicationData.source === 'bwc-stall'
+        ? 'BWC-STALL'
+        : 'BWC-ACT'
+      : applicationData.source?.includes('family')
+      ? 'CT-PASS'
+      : 'CT-ACT'
     const ticketId = applicationData.ticket_id || `${prefix}-${randomSuffix}`
 
     const rawEmail = (applicationData.email || '').trim().toLowerCase()

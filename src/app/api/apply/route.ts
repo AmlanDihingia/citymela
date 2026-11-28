@@ -64,7 +64,19 @@ export async function POST(request: Request) {
 
     // Generate unique event pass / ticket ID
     let prefix = 'CM-STALL'
-    if (source.includes('christmas-town') || kitchenType.includes('Christmas Town') || category.includes('Christmas Town')) {
+    if (
+      source.startsWith('bwc-') ||
+      kitchenType.includes('Brahmaputra Winter Carnival') ||
+      category.startsWith('BWC -')
+    ) {
+      if (source === 'bwc-pass' || category.includes('Family Pass')) {
+        prefix = 'BWC-PASS'
+      } else if (source === 'bwc-stall' || source === 'bwc-brand') {
+        prefix = 'BWC-STALL'
+      } else {
+        prefix = 'BWC-ACT'
+      }
+    } else if (source.includes('christmas-town') || kitchenType.includes('Christmas Town') || category.includes('Christmas Town')) {
       if (source.includes('family') || kitchenType.includes('Pass') || category.includes('Family Pass')) {
         prefix = 'CT-PASS'
       } else if (source.includes('contest') || source.includes('activity') || kitchenType.includes('Contest')) {
