@@ -11,11 +11,13 @@ export const viewport: Viewport = {
   themeColor: '#141210',
 }
 
+const SITE_DESCRIPTION =
+  'Guwahati comes together: Brahmaputra Winter Carnival (28 Dec – 3 Jan) at Uzan Bazar Riverfront — bands, dance, art, fashion, stalls & Lucky Draw, and Little Guwahati Festival (14–15 Nov).'
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.citymela.space'),
   title: 'City Mela Festivals · Guwahati',
-  description:
-    'Guwahati comes together: Brahmaputra Winter Carnival (28 Dec – 3 Jan), Discount Dhamaka, and Little Guwahati Festival.',
+  description: SITE_DESCRIPTION,
   icons: {
     icon: [
       { url: '/favicon.ico' },
@@ -29,8 +31,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'City Mela Festivals · Guwahati',
-    description:
-      'Guwahati comes together: Brahmaputra Winter Carnival (23–31 Dec), Discount Dhamaka (27 Nov – 2 Dec), and Little Guwahati Festival.',
+    description: SITE_DESCRIPTION,
     url: 'https://www.citymela.space',
     siteName: 'City Mela Festivals',
     locale: 'en_IN',
@@ -53,8 +54,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'City Mela Festivals · Guwahati',
-    description:
-      'Guwahati comes together: Brahmaputra Winter Carnival (23–31 Dec), Discount Dhamaka (27 Nov – 2 Dec), and Little Guwahati Festival.',
+    description: SITE_DESCRIPTION,
     images: ['/og-image-wide.jpg'],
   },
 }
