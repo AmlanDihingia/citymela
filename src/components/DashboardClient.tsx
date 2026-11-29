@@ -1,0 +1,764 @@
+'use client'
+
+import React, { useMemo, useState } from 'react'
+import { ApplicationPayload } from '@/lib/supabase'
+import {
+  MessageCircle,
+  Store,
+  RefreshCw,
+  LogOut,
+  Search,
+  CheckCircle2,
+  Download,
+  QrCode,
+  ExternalLink,
+  Filter,
+  Sparkles,
+  Users,
+} from 'lucide-react'
+
+type FestivalFilter = 'all' | 'bwc' | 'lgf' | 'other'
+type StatusFilter = 'all' | 'checked_in' | 'pending_checkin'
+
+export function classifyFestival(app: ApplicationPayload): 'bwc' | 'lgf' | 'other' {
+  const src = (app.source || '').toLowerCase()
+  const cat = (app.category || '').toLowerCase()
+  const kt = (app.kitchen_type || '').toLowerCase()
+  const tid = (app.ticket_id || '').toUpperCase()
+
+  if (
+    src.startsWith('bwc-') ||
+    src.includes('bwc') ||
+    tid.startsWith('BWC-') ||
+    cat.startsWith('bwc') ||
+    cat.includes('winter carnival') ||
+    kt.includes('brahmaputra winter carnival')
+  ) {
+    return 'bwc'
+  }
+
+  if (
+    src.startsWith('lgf-') ||
+    src.includes('lgf') ||
+    tid.startsWith('LGF-') ||
+    cat.startsWith('lgf') ||
+    cat.includes('little guwahati') ||
+    kt === 'family pass' ||
+    kt === 'activity registration' ||
+    kt === 'school championship' ||
+    kt === 'lgf stall'
+  ) {
+    return 'lgf'
+  }
+
+  return 'other'
+}
+
+function getOtherLabel(app: ApplicationPayload): string {
+  const src = (app.source || '').toLowerCase()
+  const cat = (app.category || '').toLowerCase()
+  const tid = (app.ticket_id || '').toUpperCase()
+
+  if (tid.startsWith('CT-') || src.includes('christmas') || cat.includes('christmas')) {
+    return 'Christmas Town'
+  }
+  if (src.includes('-dd-') || cat.includes('discount dhamaka')) {
+    return 'Discount Dhamaka'
+  }
+  return 'Other'
+}
+
+function formatDate(dateString: string) {
+  if (!dateString) return '—'
+  try {
+    return new Date(dateString).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  } catch {
+    return dateString
+  }
+}
+
+interface DashboardClientProps {
+  applications: ApplicationPayload[]
+  currentUserEmail: string | null
+  initialFestival?: FestivalFilter
+}
+
+export default function DashboardClient({
+  applications,
+  currentUserEmail,
+  initialFestival = 'all',
+}: DashboardClientProps) {
+  const [festivalFilter, setFestivalFilter] = useState<FestivalFilter>(initialFestival)
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [categoryFilter, setCategoryFilter] = useState<string>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+
+  // Counts per festival
+  const counts = useMemo(() => {
+    let bwc = 0
+    let lgf = 0
+    let other = 0
+    let checkedIn = 0
+
+    for (const app of applications) {
+      const fest = classifyFestival(app)
+      if (fest === 'bwc') bwc++
+      else if (fest === 'lgf') lgf++
+      else other++
+
+      if (app.checked_in) checkedIn++
+    }
+
+    return { all: applications.length, bwc, lgf, other, checkedIn }
+  }, [applications])
+
+  // Distinct clean registration types available in the currently chosen festival
+  const availableTypes = useMemo(() => {
+    const set = new Set<string>()
+    for (const app of applications) {
+      if (festivalFilter !== 'all' && classifyFestival(app) !== festivalFilter) {
+        continue
+      }
+      const label = (app.category || app.kitchen_type || '').trim()
+      if (label) set.add(label)
+    }
+    return Array.from(set).sort()
+  }, [applications, festivalFilter])
+
+  // Filtered list
+  const filteredApps = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return applications.filter((app) => {
+      if (festivalFilter !== 'all' && classifyFestival(app) !== festivalFilter) {
+        return false
+      }
+      if (statusFilter === 'checked_in' && !app.checked_in) return false
+      if (statusFilter === 'pending_checkin' && app.checked_in) return false
+      if (categoryFilter !== 'all') {
+        const label = (app.category || app.kitchen_type || '').trim()
+        if (label !== categoryFilter) return false
+      }
+      if (q) {
+        const haystack = [
+          app.brand_name,
+          app.contact_name,
+          app.email,
+          app.whatsapp_number,
+          app.ticket_id,
+          app.category,
+          app.kitchen_type,
+          app.hero_dishes,
+          app.location_area,
+          app.additional_notes,
+          app.source,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
+      return true
+    })
+  }, [applications, festivalFilter, statusFilter, categoryFilter, searchQuery])
+
+  const handleFestivalSelect = (next: FestivalFilter) => {
+    setFestivalFilter(next)
+    setCategoryFilter('all')
+    if (typeof window !== 'undefined' && window.history.replaceState) {
+      const url = new URL(window.location.href)
+      if (next === 'all') url.searchParams.delete('festival')
+      else url.searchParams.set('festival', next)
+      window.history.replaceState(null, '', url.toString())
+    }
+  }
+
+  const handleExportCsv = () => {
+    const headers = [
+      'Date',
+      'Festival',
+      'Ticket ID',
+      'Checked In',
+      'Brand / Entry',
+      'Contact Name',
+      'WhatsApp',
+      'Email',
+      'Category',
+      'Tier / Fee',
+      'Details',
+      'Area',
+      'Source',
+      'Notes',
+    ]
+
+    const escapeCsv = (val: unknown) => {
+      const str = String(val ?? '').replace(/\r?\n/g, ' ')
+      return `"${str.replace(/"/g, '""')}"`
+    }
+
+    const rows = filteredApps.map((app) => {
+      const fest = classifyFestival(app)
+      const festName =
+        fest === 'bwc'
+          ? 'Brahmaputra Winter Carnival'
+          : fest === 'lgf'
+          ? 'Little Guwahati Festival'
+          : getOtherLabel(app)
+      return [
+        formatDate(app.created_at || ''),
+        festName,
+        app.ticket_id || '',
+        app.checked_in ? 'Yes' : 'No',
+        app.brand_name,
+        app.contact_name,
+        app.whatsapp_number,
+        app.email || '',
+        app.category,
+        app.stall_tier,
+        app.hero_dishes,
+        app.location_area || '',
+        app.source || '',
+        app.additional_notes || '',
+      ]
+        .map(escapeCsv)
+        .join(',')
+    })
+
+    const csv = [headers.join(','), ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    const dateTag = new Date().toISOString().slice(0, 10)
+    a.download = `citymela-${festivalFilter}-${dateTag}.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div
+      className="min-h-screen bg-[#141210] text-[#F7ECEF] p-4 md:p-8"
+      style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}
+    >
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Top Header */}
+        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-[#1d1a17] border border-[#2a2622] rounded-3xl p-6 shadow-xl">
+          <div>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold uppercase tracking-widest bg-[#FFD400] text-[#111] px-3 py-1 rounded-full">
+                City Mela Admin
+              </span>
+              <span className="text-xs text-[#a39b8f] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#22c55e] inline-block"></span>
+                Live Submissions
+              </span>
+            </div>
+            <h1 className="font-extrabold text-3xl md:text-4xl text-white mt-2 tracking-tight">
+              Registrations &amp; Space Enquiries
+            </h1>
+            <p className="text-sm text-[#a39b8f] mt-1">
+              Filter by festival to inspect passes, competition entries, stall bookings, and check-ins.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {currentUserEmail && (
+              <span className="text-xs bg-[#2a2622] text-[#d8d2c8] px-3.5 py-2 rounded-full border border-[#38332e]">
+                Signed in: <strong className="text-white">{currentUserEmail}</strong>
+              </span>
+            )}
+            <a
+              href="/verify"
+              className="inline-flex items-center gap-2 bg-[#FFD400] hover:bg-[#e6bf00] text-[#111] px-4 py-2.5 rounded-full text-sm font-bold transition shadow-md"
+            >
+              <QrCode className="w-4 h-4" />
+              Gate Scanner
+            </a>
+            <a
+              href="/dashboard"
+              className="inline-flex items-center gap-2 bg-[#2a2622] hover:bg-[#38332e] text-[#d8d2c8] px-4 py-2.5 rounded-full text-sm font-semibold transition"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Refresh
+            </a>
+            <a
+              href="/"
+              className="inline-flex items-center gap-2 bg-[#2a2622] hover:bg-[#38332e] text-[#d8d2c8] px-4 py-2.5 rounded-full text-sm font-semibold transition"
+            >
+              ← Landing Page
+            </a>
+            <form action="/auth/signout" method="POST">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 bg-[#2a2622] hover:bg-red-500/20 hover:text-red-400 text-[#d8d2c8] px-4 py-2.5 rounded-full text-sm font-semibold transition cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </button>
+            </form>
+          </div>
+        </header>
+
+        {/* Interactive Festival Summary Cards (Click to Filter) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button
+            type="button"
+            onClick={() => handleFestivalSelect('all')}
+            className={`text-left rounded-2xl p-5 border transition cursor-pointer flex items-center justify-between ${
+              festivalFilter === 'all'
+                ? 'bg-[#26211c] border-[#FFD400] shadow-lg shadow-[#FFD400]/5'
+                : 'bg-[#1d1a17] border-[#2a2622] hover:border-[#3d3730]'
+            }`}
+          >
+            <div>
+              <span className="text-xs text-[#a39b8f] uppercase tracking-wider font-semibold">
+                All Festivals
+              </span>
+              <div className="text-3xl font-extrabold text-white mt-1">{counts.all}</div>
+              <span className="text-[11px] text-[#a39b8f]">Total records</span>
+            </div>
+            <div className="w-11 h-11 rounded-2xl bg-[#FFD400]/15 text-[#FFD400] flex items-center justify-center">
+              <Users className="w-5 h-5" />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleFestivalSelect('bwc')}
+            className={`text-left rounded-2xl p-5 border transition cursor-pointer flex items-center justify-between ${
+              festivalFilter === 'bwc'
+                ? 'bg-[#2b2113] border-[#E8B85D] shadow-lg shadow-[#A8741A]/10'
+                : 'bg-[#1d1a17] border-[#2a2622] hover:border-[#A8741A]/60'
+            }`}
+          >
+            <div>
+              <span className="text-xs text-[#E8B85D] uppercase tracking-wider font-semibold">
+                Brahmaputra Winter Carnival
+              </span>
+              <div className="text-3xl font-extrabold text-white mt-1">{counts.bwc}</div>
+              <span className="text-[11px] text-[#a39b8f]">28 Dec – 3 Jan</span>
+            </div>
+            <div className="w-11 h-11 rounded-2xl bg-[#A8741A]/25 text-[#E8B85D] flex items-center justify-center">
+              <Sparkles className="w-5 h-5" />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleFestivalSelect('lgf')}
+            className={`text-left rounded-2xl p-5 border transition cursor-pointer flex items-center justify-between ${
+              festivalFilter === 'lgf'
+                ? 'bg-[#2a2415] border-[#FFC93C] shadow-lg shadow-[#FFC93C]/10'
+                : 'bg-[#1d1a17] border-[#2a2622] hover:border-[#FFC93C]/50'
+            }`}
+          >
+            <div>
+              <span className="text-xs text-[#FFC93C] uppercase tracking-wider font-semibold">
+                Little Guwahati Festival
+              </span>
+              <div className="text-3xl font-extrabold text-white mt-1">{counts.lgf}</div>
+              <span className="text-[11px] text-[#a39b8f]">14–15 Nov</span>
+            </div>
+            <div className="w-11 h-11 rounded-2xl bg-[#FFC93C]/15 text-[#FFC93C] flex items-center justify-center">
+              <Store className="w-5 h-5" />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              setStatusFilter((prev) => (prev === 'checked_in' ? 'all' : 'checked_in'))
+            }
+            className={`text-left rounded-2xl p-5 border transition cursor-pointer flex items-center justify-between ${
+              statusFilter === 'checked_in'
+                ? 'bg-[#14261c] border-[#22c55e] shadow-lg shadow-[#22c55e]/10'
+                : 'bg-[#1d1a17] border-[#2a2622] hover:border-[#22c55e]/50'
+            }`}
+          >
+            <div>
+              <span className="text-xs text-[#4ADE80] uppercase tracking-wider font-semibold">
+                Checked In at Gate
+              </span>
+              <div className="text-3xl font-extrabold text-white mt-1">{counts.checkedIn}</div>
+              <span className="text-[11px] text-[#a39b8f]">
+                {statusFilter === 'checked_in' ? 'Showing checked-in only' : 'Click to filter gate scans'}
+              </span>
+            </div>
+            <div className="w-11 h-11 rounded-2xl bg-[#22c55e]/15 text-[#22c55e] flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </button>
+        </div>
+
+        {/* Main Table Card with Filter Toolbar */}
+        <div className="bg-[#1d1a17] border border-[#2a2622] rounded-3xl shadow-xl overflow-hidden">
+          {/* Festival Tab Switcher & Toolbar */}
+          <div className="p-5 md:p-6 border-b border-[#2a2622] space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              {/* Primary Festival Pills */}
+              <div
+                role="tablist"
+                aria-label="Filter submissions by festival"
+                className="inline-flex flex-wrap items-center gap-1.5 bg-[#141210] p-1.5 rounded-2xl border border-[#2a2622]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={festivalFilter === 'all'}
+                  onClick={() => handleFestivalSelect('all')}
+                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-2 ${
+                    festivalFilter === 'all'
+                      ? 'bg-[#FFD400] text-[#111] shadow'
+                      : 'text-[#a39b8f] hover:text-white hover:bg-[#24201c]'
+                  }`}
+                >
+                  <span>All Festivals</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] ${
+                      festivalFilter === 'all' ? 'bg-[#111]/15 text-[#111]' : 'bg-[#2a2622] text-[#d8d2c8]'
+                    }`}
+                  >
+                    {counts.all}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={festivalFilter === 'bwc'}
+                  onClick={() => handleFestivalSelect('bwc')}
+                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-2 ${
+                    festivalFilter === 'bwc'
+                      ? 'bg-[#A8741A] text-[#FAF6EE] shadow'
+                      : 'text-[#a39b8f] hover:text-white hover:bg-[#24201c]'
+                  }`}
+                >
+                  <span>Brahmaputra Winter Carnival</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] ${
+                      festivalFilter === 'bwc' ? 'bg-black/25 text-white' : 'bg-[#2a2622] text-[#E8B85D]'
+                    }`}
+                  >
+                    {counts.bwc}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={festivalFilter === 'lgf'}
+                  onClick={() => handleFestivalSelect('lgf')}
+                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-2 ${
+                    festivalFilter === 'lgf'
+                      ? 'bg-[#FFC93C] text-[#1A0F0C] shadow'
+                      : 'text-[#a39b8f] hover:text-white hover:bg-[#24201c]'
+                  }`}
+                >
+                  <span>Little Guwahati Festival</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] ${
+                      festivalFilter === 'lgf' ? 'bg-black/15 text-[#1A0F0C]' : 'bg-[#2a2622] text-[#FFC93C]'
+                    }`}
+                  >
+                    {counts.lgf}
+                  </span>
+                </button>
+
+                {counts.other > 0 && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={festivalFilter === 'other'}
+                    onClick={() => handleFestivalSelect('other')}
+                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-2 ${
+                      festivalFilter === 'other'
+                        ? 'bg-[#38332e] text-white shadow'
+                        : 'text-[#a39b8f] hover:text-white hover:bg-[#24201c]'
+                    }`}
+                  >
+                    <span>Other / Archived</span>
+                    <span className="px-2 py-0.5 rounded-full text-[11px] bg-[#2a2622] text-[#a39b8f]">
+                      {counts.other}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* Export & Result Count */}
+              <div className="flex items-center gap-3 self-start md:self-auto">
+                <span className="text-xs text-[#a39b8f] font-medium">
+                  Showing <strong className="text-white">{filteredApps.length}</strong> of{' '}
+                  {applications.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  disabled={filteredApps.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2a2622] hover:bg-[#38332e] disabled:opacity-40 text-xs font-bold text-[#F7ECEF] border border-[#38332e] transition cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#FFD400]" />
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            {/* Search + Category + Status Controls */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-6 relative">
+                <Search className="w-4 h-4 text-[#a39b8f] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by name, brand, pass ID (BWC- / LGF-), phone, or email…"
+                  className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#FFD400] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-[#78716c] outline-none transition"
+                />
+              </div>
+
+              <div className="md:col-span-3 relative">
+                <Filter className="w-3.5 h-3.5 text-[#a39b8f] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  aria-label="Filter by category"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#FFD400] rounded-xl pl-9 pr-3 py-2.5 text-sm text-white outline-none transition cursor-pointer"
+                >
+                  <option value="all">All Categories</option>
+                  {availableTypes.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="md:col-span-3">
+                <select
+                  aria-label="Filter by check-in status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                  className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#FFD400] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition cursor-pointer"
+                >
+                  <option value="all">All Check-in Status</option>
+                  <option value="checked_in">Checked In Only</option>
+                  <option value="pending_checkin">Not Checked In</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Data Table */}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="text-xs uppercase bg-[#24201c] text-[#a39b8f] border-b border-[#2a2622]">
+                <tr>
+                  <th className="px-5 py-3.5 font-semibold">Date &amp; Time</th>
+                  <th className="px-5 py-3.5 font-semibold">Festival &amp; Type</th>
+                  <th className="px-5 py-3.5 font-semibold">Applicant / Brand</th>
+                  <th className="px-5 py-3.5 font-semibold">Contact</th>
+                  <th className="px-5 py-3.5 font-semibold">Details</th>
+                  <th className="px-5 py-3.5 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#2a2622]">
+                {filteredApps.length > 0 ? (
+                  filteredApps.map((app: ApplicationPayload, idx: number) => {
+                    const fest = classifyFestival(app)
+                    const festTitle =
+                      fest === 'bwc'
+                        ? 'Brahmaputra Winter Carnival'
+                        : fest === 'lgf'
+                        ? 'Little Guwahati Festival'
+                        : getOtherLabel(app)
+                    const waText = `Hi ${app.contact_name}, contacting you regarding your ${festTitle} registration (${app.ticket_id || app.brand_name}).`
+                    const waUrl = `https://wa.me/91${app.whatsapp_number}?text=${encodeURIComponent(
+                      waText
+                    )}`
+
+                    return (
+                      <tr
+                        key={`${app.id || ''}_${app.ticket_id || ''}_${idx}`}
+                        className="hover:bg-[#25211d] transition-colors align-top"
+                      >
+                        {/* Date */}
+                        <td className="px-5 py-4 text-[#a39b8f] whitespace-nowrap text-xs">
+                          {formatDate(app.created_at || '')}
+                        </td>
+
+                        {/* Festival & Category */}
+                        <td className="px-5 py-4 space-y-1.5">
+                          <div>
+                            {fest === 'bwc' && (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#A8741A]/25 text-[#E8B85D] border border-[#A8741A]/50">
+                                Brahmaputra Winter Carnival
+                              </span>
+                            )}
+                            {fest === 'lgf' && (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFC93C]/20 text-[#FFC93C] border border-[#FFC93C]/40">
+                                Little Guwahati Festival
+                              </span>
+                            )}
+                            {fest === 'other' && (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#2a2622] text-[#a39b8f] border border-[#38332e]">
+                                {getOtherLabel(app)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs font-semibold text-[#e7e5e4]">
+                            {app.category || app.kitchen_type}
+                          </div>
+                          {app.stall_tier && app.stall_tier !== 'Standard' && (
+                            <div className="text-[11px] text-[#a39b8f]">
+                              Tier: <span className="text-[#d8d2c8]">{app.stall_tier}</span>
+                            </div>
+                          )}
+                        </td>
+
+                        {/* Brand / Ticket */}
+                        <td className="px-5 py-4">
+                          <div className="font-bold text-white text-sm sm:text-base">
+                            {app.brand_name}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            {app.ticket_id && (
+                              <span className="px-2 py-0.5 rounded bg-[#2a2622] text-[#FFD400] font-mono text-[11px] font-bold border border-[#38332e]">
+                                {app.ticket_id}
+                              </span>
+                            )}
+                            {app.checked_in && (
+                              <span className="px-2 py-0.5 rounded bg-[#16A34A]/20 text-[#22c55e] text-[10px] font-bold border border-[#16A34A]/40">
+                                ✓ Checked In
+                              </span>
+                            )}
+                          </div>
+                          {app.instagram_handle && (
+                            <div className="text-[#FFD400] text-xs mt-1">
+                              {app.instagram_handle}
+                            </div>
+                          )}
+                        </td>
+
+                        {/* Contact */}
+                        <td className="px-5 py-4">
+                          <div className="font-semibold text-white">{app.contact_name}</div>
+                          <div className="text-xs text-[#a39b8f] mt-0.5 font-mono">
+                            +91 {app.whatsapp_number}
+                          </div>
+                          {app.email && (
+                            <div className="text-xs text-[#E8B85D]/90 mt-0.5 break-all max-w-[200px]">
+                              {app.email}
+                            </div>
+                          )}
+                          {app.location_area && (
+                            <div className="text-[11px] text-[#78716c] mt-0.5">
+                              {app.location_area}
+                            </div>
+                          )}
+                        </td>
+
+                        {/* Details */}
+                        <td className="px-5 py-4 max-w-xs">
+                          {app.hero_dishes && app.hero_dishes !== 'Space & Stall Enquiry' && (
+                            <div className="text-xs text-[#e7e5e4] leading-relaxed break-words">
+                              {app.hero_dishes}
+                            </div>
+                          )}
+                          {app.additional_notes && (
+                            <div className="text-[11px] text-[#a39b8f] mt-1 break-words">
+                              {app.additional_notes}
+                            </div>
+                          )}
+                          {!app.hero_dishes && !app.additional_notes && (
+                            <span className="text-xs text-[#78716c]">—</span>
+                          )}
+                        </td>
+
+                        {/* Actions */}
+                        <td className="px-5 py-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {app.ticket_id && (
+                              <a
+                                href={`/pass/${encodeURIComponent(app.ticket_id)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="View Digital Pass"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#2a2622] hover:bg-[#38332e] text-[#d8d2c8] rounded-full text-xs font-semibold transition"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                Pass
+                              </a>
+                            )}
+                            {(app.ticket_id || app.id) && (
+                              <a
+                                href={`/verify?id=${encodeURIComponent(app.ticket_id || app.id || '')}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#2a2622] hover:bg-[#38332e] text-[#FFD400] rounded-full text-xs font-bold transition"
+                              >
+                                <QrCode className="w-3 h-3" />
+                                Verify
+                              </a>
+                            )}
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#1F9D55] hover:bg-[#188044] text-white rounded-full text-xs font-bold transition shadow"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              Chat
+                            </a>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-16 text-center text-[#a39b8f]">
+                      <div className="max-w-sm mx-auto space-y-2">
+                        <Store className="w-10 h-10 mx-auto text-[#a39b8f]/50" />
+                        <p className="font-semibold text-white">
+                          No matching submissions found
+                        </p>
+                        <p className="text-xs">
+                          {searchQuery || categoryFilter !== 'all' || statusFilter !== 'all'
+                            ? 'Try clearing your search or switching festival tabs.'
+                            : 'Submissions for this festival will appear here immediately.'}
+                        </p>
+                        {(festivalFilter !== 'all' ||
+                          searchQuery ||
+                          categoryFilter !== 'all' ||
+                          statusFilter !== 'all') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleFestivalSelect('all')
+                              setCategoryFilter('all')
+                              setStatusFilter('all')
+                              setSearchQuery('')
+                            }}
+                            className="mt-2 inline-flex items-center px-4 py-2 rounded-full bg-[#2a2622] hover:bg-[#38332e] text-xs font-bold text-[#FFD400] cursor-pointer transition"
+                          >
+                            Reset all filters
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

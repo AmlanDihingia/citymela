@@ -1973,7 +1973,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                       id="f-name"
                       type="text"
                       autoComplete="name"
-                      placeholder="e.g. Priyanka Das"
+                      placeholder="Enter your full name"
                       value={fName}
                       onChange={(e) => setFName(e.target.value)}
                     />
@@ -1987,7 +1987,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                       type="tel"
                       autoComplete="tel"
                       inputMode="tel"
-                      placeholder="e.g. 98640 12345"
+                      placeholder="Enter 10-digit WhatsApp number"
                       value={fPhone}
                       onChange={(e) => setFPhone(e.target.value)}
                     />
@@ -2001,7 +2001,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                       type="email"
                       autoComplete="email"
                       inputMode="email"
-                      placeholder="e.g. priyanka@gmail.com"
+                      placeholder="Enter your email address"
                       value={fEmail}
                       onChange={(e) => setFEmail(e.target.value)}
                     />
@@ -2016,7 +2016,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           id="p-size"
                           type="text"
                           inputMode="numeric"
-                          placeholder="e.g. 4"
+                          placeholder="Enter number of family members"
                           value={pSize}
                           onChange={(e) => setPSize(e.target.value)}
                         />
@@ -2026,7 +2026,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                         <input
                           id="p-area"
                           type="text"
-                          placeholder="e.g. Chandmari"
+                          placeholder="Enter your area or locality"
                           value={pArea}
                           onChange={(e) => setPArea(e.target.value)}
                         />
@@ -2042,7 +2042,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={dNameRef}
                           id="d-name"
                           type="text"
-                          placeholder="e.g. Riya Kalita / Beat Crew"
+                          placeholder="Enter dancer or team name"
                           value={dName}
                           onChange={(e) => setDName(e.target.value)}
                         />
@@ -2093,7 +2093,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           id="d-size"
                           type="text"
                           inputMode="numeric"
-                          placeholder="e.g. 6"
+                          placeholder="Enter number of dancers"
                           value={dSize}
                           onChange={(e) => setDSize(e.target.value)}
                         />
@@ -2103,7 +2103,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                         <input
                           id="d-style"
                           type="text"
-                          placeholder="e.g. Bihu, hip-hop, contemporary"
+                          placeholder="Enter dance style (optional)"
                           value={dStyle}
                           onChange={(e) => setDStyle(e.target.value)}
                         />
@@ -2119,7 +2119,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={bNameRef}
                           id="b-name"
                           type="text"
-                          placeholder="e.g. The River Lights"
+                          placeholder="Enter your band name"
                           value={bName}
                           onChange={(e) => setBName(e.target.value)}
                         />
@@ -2146,7 +2146,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                         <input
                           id="b-genre"
                           type="text"
-                          placeholder="e.g. indie rock, folk fusion"
+                          placeholder="Enter your music genre"
                           value={bGenre}
                           onChange={(e) => setBGenre(e.target.value)}
                         />
@@ -2157,7 +2157,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={bLinkRef}
                           id="b-link"
                           type="text"
-                          placeholder="Instagram, YouTube or Spotify link"
+                          placeholder="Paste Instagram, YouTube, or Spotify link"
                           value={bLink}
                           onChange={(e) => setBLink(e.target.value)}
                         />
@@ -2173,7 +2173,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={aNameRef}
                           id="a-name"
                           type="text"
-                          placeholder="e.g. Anirban Deka"
+                          placeholder="Enter artist’s full name"
                           value={aName}
                           onChange={(e) => setAName(e.target.value)}
                         />
@@ -2212,7 +2212,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={mNameRef}
                           id="m-name"
                           type="text"
-                          placeholder="e.g. Rahul Bora"
+                          placeholder="Enter performer’s full name"
                           value={mName}
                           onChange={(e) => setMName(e.target.value)}
                         />
@@ -2287,7 +2287,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={xNameRef}
                           id="x-name"
                           type="text"
-                          placeholder="e.g. Label Name"
+                          placeholder="Enter designer or brand name"
                           value={xName}
                           onChange={(e) => setXName(e.target.value)}
                         />
@@ -2317,7 +2317,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={xLinkRef}
                           id="x-link"
                           type="text"
-                          placeholder="Link to your collection"
+                          placeholder="Paste Instagram or website link"
                           value={xLink}
                           onChange={(e) => setXLink(e.target.value)}
                         />
@@ -2333,7 +2333,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={cHandleRef}
                           id="c-handle"
                           type="text"
-                          placeholder="e.g. @guwahatieats"
+                          placeholder="Enter your Instagram handle"
                           value={cHandle}
                           onChange={(e) => setCHandle(e.target.value)}
                         />
@@ -2343,7 +2343,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                         <input
                           id="c-foll"
                           type="text"
-                          placeholder="e.g. 12k"
+                          placeholder="Enter follower count (optional)"
                           value={cFoll}
                           onChange={(e) => setCFoll(e.target.value)}
                         />
@@ -2359,7 +2359,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={sNameRef}
                           id="s-name"
                           type="text"
-                          placeholder="e.g. Pitha House"
+                          placeholder="Enter your business or brand name"
                           value={sName}
                           onChange={(e) => setSName(e.target.value)}
                         />
@@ -2427,7 +2427,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                         <input
                           id="s-sell"
                           type="text"
-                          placeholder="e.g. home-made snacks, handloom"
+                          placeholder="Describe what you will sell"
                           value={sSell}
                           onChange={(e) => setSSell(e.target.value)}
                         />
@@ -2443,7 +2443,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                           ref={rNameRef}
                           id="r-name"
                           type="text"
-                          placeholder="e.g. Your brand"
+                          placeholder="Enter your brand or company name"
                           value={rName}
                           onChange={(e) => setRName(e.target.value)}
                         />
@@ -2468,7 +2468,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                     <label htmlFor="f-note">Anything else? (optional)</label>
                     <textarea
                       id="f-note"
-                      placeholder="Questions, special requests…"
+                      placeholder="Enter any questions or special requests"
                       value={fNote}
                       onChange={(e) => setFNote(e.target.value)}
                     />

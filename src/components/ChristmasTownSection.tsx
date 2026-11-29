@@ -1180,7 +1180,7 @@ export default function ChristmasTownSection() {
                     <input
                       id="s-biz"
                       name="biz"
-                      placeholder="e.g. Brahmaputra Bakes"
+                      placeholder="Enter your business name"
                       value={sBiz}
                       onChange={(e) => setSBiz(e.target.value)}
                       required
@@ -1191,7 +1191,7 @@ export default function ChristmasTownSection() {
                     <input
                       id="s-what"
                       name="what"
-                      placeholder="e.g. Plum cakes and Christmas cookies"
+                      placeholder="Describe what you will sell"
                       value={sWhat}
                       onChange={(e) => setSWhat(e.target.value)}
                       required
@@ -1204,6 +1204,7 @@ export default function ChristmasTownSection() {
                         id="s-name"
                         name="name"
                         autoComplete="name"
+                        placeholder="Enter your full name"
                         value={sName}
                         onChange={(e) => setSName(e.target.value)}
                         required
@@ -1216,7 +1217,7 @@ export default function ChristmasTownSection() {
                         name="phone"
                         inputMode="tel"
                         autoComplete="tel"
-                        placeholder="10-digit mobile"
+                        placeholder="Enter 10-digit WhatsApp number"
                         value={sPhone}
                         onChange={(e) => setSPhone(e.target.value)}
                         required
@@ -1532,7 +1533,7 @@ export default function ChristmasTownSection() {
                         id="mp-name"
                         name="name"
                         autoComplete="name"
-                        placeholder="e.g. Priya Sharma"
+                        placeholder="Enter your full name"
                         value={pName}
                         onChange={(e) => setPName(e.target.value)}
                         required
@@ -1545,7 +1546,7 @@ export default function ChristmasTownSection() {
                         name="email"
                         type="email"
                         autoComplete="email"
-                        placeholder="Your email to receive the digital pass"
+                        placeholder="Enter your email address"
                         value={pEmail}
                         onChange={(e) => setPEmail(e.target.value)}
                         required
@@ -1559,7 +1560,7 @@ export default function ChristmasTownSection() {
                           name="phone"
                           inputMode="tel"
                           autoComplete="tel"
-                          placeholder="10-digit mobile"
+                          placeholder="Enter 10-digit WhatsApp number"
                           value={pPhone}
                           onChange={(e) => setPPhone(e.target.value)}
                           required
@@ -1570,7 +1571,7 @@ export default function ChristmasTownSection() {
                         <input
                           id="mp-area"
                           name="area"
-                          placeholder="e.g. Chandmari"
+                          placeholder="Enter your area or locality"
                           value={pArea}
                           onChange={(e) => setPArea(e.target.value)}
                         />
@@ -1695,7 +1696,7 @@ export default function ChristmasTownSection() {
                             id="mc-age"
                             name="age"
                             inputMode="numeric"
-                            placeholder="e.g. 7"
+                            placeholder="Enter age in years"
                             value={cAge}
                             onChange={(e) => setCAge(e.target.value)}
                           />
@@ -1709,7 +1710,7 @@ export default function ChristmasTownSection() {
                           id="mc-name"
                           name="name"
                           autoComplete="name"
-                          placeholder="Parent or contact person"
+                          placeholder="Enter parent or contact person's name"
                           value={cName}
                           onChange={(e) => setCName(e.target.value)}
                           required
@@ -1722,7 +1723,7 @@ export default function ChristmasTownSection() {
                           name="phone"
                           inputMode="tel"
                           autoComplete="tel"
-                          placeholder="10-digit mobile"
+                          placeholder="Enter 10-digit WhatsApp number"
                           value={cPhone}
                           onChange={(e) => setCPhone(e.target.value)}
                           required
@@ -1736,7 +1737,7 @@ export default function ChristmasTownSection() {
                         name="email"
                         type="email"
                         autoComplete="email"
-                        placeholder="Your email to receive contest pass &amp; guidelines"
+                        placeholder="Enter your email address"
                         value={cEmail}
                         onChange={(e) => setCEmail(e.target.value)}
                         required

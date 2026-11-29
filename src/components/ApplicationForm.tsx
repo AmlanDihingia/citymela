@@ -232,7 +232,7 @@ export default function ApplicationForm() {
             type="text"
             value={formData.brand}
             onChange={handleChange}
-            placeholder="e.g. Grandma's Kitchen"
+            placeholder="Enter your brand or kitchen name"
             className="w-full px-3.5 py-2.5 rounded-lg border border-[#EADDD3] bg-white text-[#2A1320] text-base focus:outline-none focus:border-[#B3122A] focus:ring-1 focus:ring-[#B3122A] transition"
             autoComplete="organization"
           />
@@ -246,7 +246,7 @@ export default function ApplicationForm() {
             type="text"
             value={formData.contact}
             onChange={handleChange}
-            placeholder="e.g. Rahul Sharma"
+            placeholder="Enter your full name"
             className="w-full px-3.5 py-2.5 rounded-lg border border-[#EADDD3] bg-white text-[#2A1320] text-base focus:outline-none focus:border-[#B3122A] focus:ring-1 focus:ring-[#B3122A] transition"
             autoComplete="name"
           />
@@ -265,7 +265,7 @@ export default function ApplicationForm() {
             inputMode="email"
             value={formData.email}
             onChange={handleChange}
-            placeholder="e.g. rahul@example.com"
+            placeholder="Enter your email address"
             className="w-full px-3.5 py-2.5 rounded-lg border border-[#EADDD3] bg-white text-[#2A1320] text-base focus:outline-none focus:border-[#B3122A] focus:ring-1 focus:ring-[#B3122A] transition"
             autoComplete="email"
           />
@@ -280,7 +280,7 @@ export default function ApplicationForm() {
             inputMode="tel"
             value={formData.phone}
             onChange={handleChange}
-            placeholder="98xxxxxxxx"
+            placeholder="Enter 10-digit WhatsApp number"
             className="w-full px-3.5 py-2.5 rounded-lg border border-[#EADDD3] bg-white text-[#2A1320] text-base focus:outline-none focus:border-[#B3122A] focus:ring-1 focus:ring-[#B3122A] transition"
             autoComplete="tel"
           />
@@ -297,7 +297,7 @@ export default function ApplicationForm() {
             type="text"
             value={formData.instagram}
             onChange={handleChange}
-            placeholder="@yourkitchen"
+            placeholder="Enter Instagram handle (optional)"
             className="w-full px-3.5 py-2.5 rounded-lg border border-[#EADDD3] bg-white text-[#2A1320] text-base focus:outline-none focus:border-[#B3122A] focus:ring-1 focus:ring-[#B3122A] transition"
           />
         </div>
@@ -345,7 +345,7 @@ export default function ApplicationForm() {
           type="text"
           value={formData.dishes}
           onChange={handleChange}
-          placeholder="e.g. steamed chicken momo, chilli pork momo"
+          placeholder="Enter your best-selling dishes"
           className="w-full px-3.5 py-2.5 rounded-lg border border-[#EADDD3] bg-white text-[#2A1320] text-base focus:outline-none focus:border-[#B3122A] focus:ring-1 focus:ring-[#B3122A] transition"
         />
         <p className="text-xs text-[#6B5560] mt-1">
@@ -417,7 +417,7 @@ export default function ApplicationForm() {
             type="text"
             value={formData.area}
             onChange={handleChange}
-            placeholder="e.g. Zoo Road, Uzan Bazar"
+            placeholder="Enter your area or locality"
             className="w-full px-3.5 py-2.5 rounded-lg border border-[#EADDD3] bg-white text-[#2A1320] text-base focus:outline-none focus:border-[#B3122A] focus:ring-1 focus:ring-[#B3122A] transition"
           />
         </div>
@@ -432,7 +432,7 @@ export default function ApplicationForm() {
           rows={3}
           value={formData.notes}
           onChange={handleChange}
-          placeholder="Events you've done before, your setup, questions..."
+          placeholder="Enter past events, setup details, or questions"
           className="w-full px-3.5 py-2.5 rounded-lg border border-[#EADDD3] bg-white text-[#2A1320] text-base focus:outline-none focus:border-[#B3122A] focus:ring-1 focus:ring-[#B3122A] transition resize-y"
         ></textarea>
       </div>

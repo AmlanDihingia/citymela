@@ -780,7 +780,7 @@ export default function Home() {
                     <input
                       id="k-name"
                       type="text"
-                      placeholder="Full name"
+                      placeholder="Enter participant's full name"
                       value={kidsForm.name}
                       onChange={(e) => setKidsForm({ ...kidsForm, name: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -793,7 +793,7 @@ export default function Home() {
                     <input
                       id="k-age"
                       type="number"
-                      placeholder="Age in years"
+                      placeholder="Enter age in years"
                       value={kidsForm.age}
                       onChange={(e) => setKidsForm({ ...kidsForm, age: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -805,7 +805,7 @@ export default function Home() {
                     <input
                       id="k-school"
                       type="text"
-                      placeholder="School name"
+                      placeholder="Enter school name (optional)"
                       value={kidsForm.school}
                       onChange={(e) => setKidsForm({ ...kidsForm, school: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -817,7 +817,7 @@ export default function Home() {
                     <input
                       id="k-parent"
                       type="text"
-                      placeholder="Full name"
+                      placeholder="Enter parent or guardian's name"
                       value={kidsForm.parent}
                       onChange={(e) => setKidsForm({ ...kidsForm, parent: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -830,7 +830,7 @@ export default function Home() {
                     <input
                       id="k-email"
                       type="email"
-                      placeholder="parent@example.com"
+                      placeholder="Enter your email address"
                       value={kidsForm.email}
                       onChange={(e) => setKidsForm({ ...kidsForm, email: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -843,7 +843,7 @@ export default function Home() {
                     <input
                       id="k-phone"
                       type="tel"
-                      placeholder="+91"
+                      placeholder="Enter 10-digit WhatsApp number"
                       value={kidsForm.phone}
                       onChange={(e) => setKidsForm({ ...kidsForm, phone: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1059,7 +1059,7 @@ export default function Home() {
                       <input
                         id="f-name"
                         type="text"
-                        placeholder="Full name"
+                        placeholder="Enter your full name"
                         value={familyForm.name}
                         onChange={(e) => setFamilyForm({ ...familyForm, name: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1071,7 +1071,7 @@ export default function Home() {
                       <input
                         id="f-email"
                         type="email"
-                        placeholder="you@example.com"
+                        placeholder="Enter your email address"
                         value={familyForm.email}
                         onChange={(e) => setFamilyForm({ ...familyForm, email: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1083,7 +1083,7 @@ export default function Home() {
                       <input
                         id="f-phone"
                         type="tel"
-                        placeholder="+91"
+                        placeholder="Enter 10-digit WhatsApp number"
                         value={familyForm.phone}
                         onChange={(e) => setFamilyForm({ ...familyForm, phone: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1095,7 +1095,7 @@ export default function Home() {
                       <input
                         id="f-school"
                         type="text"
-                        placeholder="School name"
+                        placeholder="Enter school name (optional)"
                         value={familyForm.school}
                         onChange={(e) => setFamilyForm({ ...familyForm, school: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1256,7 +1256,7 @@ export default function Home() {
                     <input
                       id="s-name"
                       type="text"
-                      placeholder="School name"
+                      placeholder="Enter school name"
                       value={schoolForm.name}
                       onChange={(e) => setSchoolForm({ ...schoolForm, name: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1285,7 +1285,7 @@ export default function Home() {
                     <input
                       id="s-contact"
                       type="text"
-                      placeholder="Full name"
+                      placeholder="Enter your full name"
                       value={schoolForm.contact}
                       onChange={(e) => setSchoolForm({ ...schoolForm, contact: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1298,7 +1298,7 @@ export default function Home() {
                     <input
                       id="s-role"
                       type="text"
-                      placeholder="Principal, admin, marketing…"
+                      placeholder="Enter your role or designation"
                       value={schoolForm.role}
                       onChange={(e) => setSchoolForm({ ...schoolForm, role: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1310,7 +1310,7 @@ export default function Home() {
                     <input
                       id="s-phone"
                       type="tel"
-                      placeholder="+91"
+                      placeholder="Enter 10-digit WhatsApp number"
                       value={schoolForm.phone}
                       onChange={(e) => setSchoolForm({ ...schoolForm, phone: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1323,7 +1323,7 @@ export default function Home() {
                     <input
                       id="s-email"
                       type="email"
-                      placeholder="name@school.edu.in"
+                      placeholder="Enter school email address"
                       value={schoolForm.email}
                       onChange={(e) => setSchoolForm({ ...schoolForm, email: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1336,7 +1336,7 @@ export default function Home() {
                     <textarea
                       id="s-msg"
                       rows={3}
-                      placeholder="For example: Quiz, Group Dance, Little Mayor"
+                      placeholder="Enter championships or message (optional)"
                       value={schoolForm.msg}
                       onChange={(e) => setSchoolForm({ ...schoolForm, msg: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 88, resize: 'vertical' }}
@@ -1617,7 +1617,7 @@ export default function Home() {
                     <input
                       id="st-biz"
                       type="text"
-                      placeholder="Your brand or shop"
+                      placeholder="Enter your business or brand name"
                       value={stallForm.biz}
                       onChange={(e) => setStallForm({ ...stallForm, biz: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1646,7 +1646,7 @@ export default function Home() {
                     <input
                       id="st-name"
                       type="text"
-                      placeholder="Full name"
+                      placeholder="Enter your full name"
                       value={stallForm.name}
                       onChange={(e) => setStallForm({ ...stallForm, name: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1659,7 +1659,7 @@ export default function Home() {
                     <input
                       id="st-phone"
                       type="tel"
-                      placeholder="+91"
+                      placeholder="Enter 10-digit WhatsApp number"
                       value={stallForm.phone}
                       onChange={(e) => setStallForm({ ...stallForm, phone: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1672,7 +1672,7 @@ export default function Home() {
                     <input
                       id="st-email"
                       type="email"
-                      placeholder="you@example.com"
+                      placeholder="Enter your email address"
                       value={stallForm.email}
                       onChange={(e) => setStallForm({ ...stallForm, email: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -1685,7 +1685,7 @@ export default function Home() {
                     <input
                       id="st-sell"
                       type="text"
-                      placeholder="Cakes, books, toys…"
+                      placeholder="Describe what you will sell"
                       value={stallForm.sell}
                       onChange={(e) => setStallForm({ ...stallForm, sell: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 16, padding: '12px 14px', border: '2px solid #1A0F0C', borderRadius: 12, background: '#FFFFFF', color: '#1A0F0C', minHeight: 48 }}
@@ -2054,7 +2054,7 @@ export default function Home() {
                       Participant Name *
                       <input
                         type="text"
-                        placeholder="Child's full name"
+                        placeholder="Enter child's full name"
                         value={kidsForm.name}
                         onChange={(e) => setKidsForm({ ...kidsForm, name: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2065,7 +2065,7 @@ export default function Home() {
                       Age in years
                       <input
                         type="number"
-                        placeholder="e.g. 8"
+                        placeholder="Enter age in years"
                         value={kidsForm.age}
                         onChange={(e) => setKidsForm({ ...kidsForm, age: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2077,7 +2077,7 @@ export default function Home() {
                     School (optional)
                     <input
                       type="text"
-                      placeholder="School name"
+                      placeholder="Enter school name (optional)"
                       value={kidsForm.school}
                       onChange={(e) => setKidsForm({ ...kidsForm, school: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2088,7 +2088,7 @@ export default function Home() {
                     Parent or Guardian Name *
                     <input
                       type="text"
-                      placeholder="Parent's full name"
+                      placeholder="Enter parent or guardian's name"
                       value={kidsForm.parent}
                       onChange={(e) => setKidsForm({ ...kidsForm, parent: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2101,7 +2101,7 @@ export default function Home() {
                       Email Address * <span style={{ color: '#7A1F2B', fontSize: 11 }}>(Mandatory)</span>
                       <input
                         type="email"
-                        placeholder="parent@example.com"
+                        placeholder="Enter your email address"
                         value={kidsForm.email}
                         onChange={(e) => setKidsForm({ ...kidsForm, email: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2112,7 +2112,7 @@ export default function Home() {
                       WhatsApp Number *
                       <input
                         type="tel"
-                        placeholder="+91"
+                        placeholder="Enter 10-digit WhatsApp number"
                         value={kidsForm.phone}
                         onChange={(e) => setKidsForm({ ...kidsForm, phone: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2188,7 +2188,7 @@ export default function Home() {
                     Full Name *
                     <input
                       type="text"
-                      placeholder="Your full name"
+                      placeholder="Enter your full name"
                       value={familyForm.name}
                       onChange={(e) => setFamilyForm({ ...familyForm, name: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2200,7 +2200,7 @@ export default function Home() {
                     Email Address * <span style={{ color: '#7A1F2B', fontSize: 11 }}>(Mandatory — digital QR pass is sent here)</span>
                     <input
                       type="email"
-                      placeholder="you@example.com"
+                      placeholder="Enter your email address"
                       value={familyForm.email}
                       onChange={(e) => setFamilyForm({ ...familyForm, email: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2213,7 +2213,7 @@ export default function Home() {
                       WhatsApp Number *
                       <input
                         type="tel"
-                        placeholder="+91"
+                        placeholder="Enter 10-digit WhatsApp number"
                         value={familyForm.phone}
                         onChange={(e) => setFamilyForm({ ...familyForm, phone: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2224,7 +2224,7 @@ export default function Home() {
                       Child’s School (optional)
                       <input
                         type="text"
-                        placeholder="School name"
+                        placeholder="Enter school name (optional)"
                         value={familyForm.school}
                         onChange={(e) => setFamilyForm({ ...familyForm, school: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2278,7 +2278,7 @@ export default function Home() {
                     School Name *
                     <input
                       type="text"
-                      placeholder="School name"
+                      placeholder="Enter school name"
                       value={schoolForm.name}
                       onChange={(e) => setSchoolForm({ ...schoolForm, name: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2306,7 +2306,7 @@ export default function Home() {
                       Contact Person Name *
                       <input
                         type="text"
-                        placeholder="Principal / In-charge name"
+                        placeholder="Enter principal or contact name"
                         value={schoolForm.contact}
                         onChange={(e) => setSchoolForm({ ...schoolForm, contact: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2317,7 +2317,7 @@ export default function Home() {
                       Role / Designation
                       <input
                         type="text"
-                        placeholder="Principal, Teacher, Admin..."
+                        placeholder="Enter role or designation"
                         value={schoolForm.role}
                         onChange={(e) => setSchoolForm({ ...schoolForm, role: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2330,7 +2330,7 @@ export default function Home() {
                       Email Address * <span style={{ color: '#7A1F2B', fontSize: 11 }}>(Mandatory)</span>
                       <input
                         type="email"
-                        placeholder="school@example.com"
+                        placeholder="Enter school email address"
                         value={schoolForm.email}
                         onChange={(e) => setSchoolForm({ ...schoolForm, email: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2341,7 +2341,7 @@ export default function Home() {
                       Phone / WhatsApp *
                       <input
                         type="tel"
-                        placeholder="+91"
+                        placeholder="Enter 10-digit WhatsApp number"
                         value={schoolForm.phone}
                         onChange={(e) => setSchoolForm({ ...schoolForm, phone: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2396,7 +2396,7 @@ export default function Home() {
                     Business / Brand Name *
                     <input
                       type="text"
-                      placeholder="Your brand or shop name"
+                      placeholder="Enter your business or brand name"
                       value={stallForm.biz}
                       onChange={(e) => setStallForm({ ...stallForm, biz: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2423,7 +2423,7 @@ export default function Home() {
                     Contact Person Name *
                     <input
                       type="text"
-                      placeholder="Full name"
+                      placeholder="Enter your full name"
                       value={stallForm.name}
                       onChange={(e) => setStallForm({ ...stallForm, name: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2436,7 +2436,7 @@ export default function Home() {
                       Email Address * <span style={{ color: '#7A1F2B', fontSize: 11 }}>(Mandatory)</span>
                       <input
                         type="email"
-                        placeholder="you@example.com"
+                        placeholder="Enter your email address"
                         value={stallForm.email}
                         onChange={(e) => setStallForm({ ...stallForm, email: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2447,7 +2447,7 @@ export default function Home() {
                       Phone / WhatsApp *
                       <input
                         type="tel"
-                        placeholder="+91"
+                        placeholder="Enter 10-digit WhatsApp number"
                         value={stallForm.phone}
                         onChange={(e) => setStallForm({ ...stallForm, phone: e.target.value })}
                         style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}
@@ -2460,7 +2460,7 @@ export default function Home() {
                     What will you sell?
                     <input
                       type="text"
-                      placeholder="e.g. Handmade cookies, artisanal coffees, wooden toys..."
+                      placeholder="Describe what you will sell"
                       value={stallForm.sell}
                       onChange={(e) => setStallForm({ ...stallForm, sell: e.target.value })}
                       style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 15, padding: '10px 12px', border: '2px solid #1A0F0C', borderRadius: 10, background: '#FFFFFF', color: '#1A0F0C' }}

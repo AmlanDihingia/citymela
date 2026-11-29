@@ -265,7 +265,7 @@ export default function FestivalModal({
                     required
                     value={vendorData.brandName}
                     onChange={e => setVendorData({ ...vendorData, brandName: e.target.value })}
-                    placeholder="e.g. Urban Threads"
+                    placeholder="Enter your brand or business name"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#EADDD3] bg-white text-[#141210] focus:outline-none focus:ring-2 focus:ring-[#141210]"
                   />
                 </div>
@@ -278,7 +278,7 @@ export default function FestivalModal({
                     required
                     value={vendorData.contactName}
                     onChange={e => setVendorData({ ...vendorData, contactName: e.target.value })}
-                    placeholder="e.g. Priyam Baruah"
+                    placeholder="Enter your full name"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#EADDD3] bg-white text-[#141210] focus:outline-none focus:ring-2 focus:ring-[#141210]"
                   />
                 </div>
@@ -293,7 +293,7 @@ export default function FestivalModal({
                   required
                   value={vendorData.phone}
                   onChange={e => setVendorData({ ...vendorData, phone: e.target.value })}
-                  placeholder="e.g. 9876543210"
+                  placeholder="Enter 10-digit WhatsApp number"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#EADDD3] bg-white text-[#141210] focus:outline-none focus:ring-2 focus:ring-[#141210]"
                 />
               </div>
@@ -307,7 +307,7 @@ export default function FestivalModal({
                   required
                   value={vendorData.email}
                   onChange={e => setVendorData({ ...vendorData, email: e.target.value })}
-                  placeholder="e.g. brand@example.com"
+                  placeholder="Enter your email address"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#EADDD3] bg-white text-[#141210] focus:outline-none focus:ring-2 focus:ring-[#141210]"
                 />
               </div>
@@ -336,7 +336,7 @@ export default function FestivalModal({
                   rows={2}
                   value={vendorData.notes}
                   onChange={e => setVendorData({ ...vendorData, notes: e.target.value })}
-                  placeholder="Stall size, power requirement, questions..."
+                  placeholder="Enter stall size, power requirement, or questions"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#EADDD3] bg-white text-[#141210] focus:outline-none focus:ring-2 focus:ring-[#141210] resize-none"
                 />
               </div>
@@ -389,7 +389,7 @@ export default function FestivalModal({
                   required
                   value={alertData.name}
                   onChange={e => setAlertData({ ...alertData, name: e.target.value })}
-                  placeholder="e.g. Ananya Das"
+                  placeholder="Enter your full name"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#EADDD3] bg-white text-[#141210] focus:outline-none focus:ring-2 focus:ring-[#141210]"
                 />
               </div>
@@ -403,7 +403,7 @@ export default function FestivalModal({
                   required
                   value={alertData.phone}
                   onChange={e => setAlertData({ ...alertData, phone: e.target.value })}
-                  placeholder="e.g. 9876543210"
+                  placeholder="Enter 10-digit WhatsApp number"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#EADDD3] bg-white text-[#141210] focus:outline-none focus:ring-2 focus:ring-[#141210]"
                 />
                 <p className="text-xs text-[#6B5560] mt-1">We’ll send deal alerts, lineup drops, and passes directly to your WhatsApp.</p>
@@ -418,7 +418,7 @@ export default function FestivalModal({
                   required
                   value={alertData.email}
                   onChange={e => setAlertData({ ...alertData, email: e.target.value })}
-                  placeholder="e.g. ananya@example.com"
+                  placeholder="Enter your email address"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#EADDD3] bg-white text-[#141210] focus:outline-none focus:ring-2 focus:ring-[#141210]"
                 />
               </div>
