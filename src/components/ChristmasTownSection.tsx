@@ -531,13 +531,13 @@ export default function ChristmasTownSection() {
       }
 
       const options = {
-        key: orderData.keyId,
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
         name: 'Christmas Town Guwahati',
         description: `${cContest} Entry Fee (₹${contestFee})`,
         image: '/images/christmas-town/logo.png',
-        order_id: orderData.orderId,
+        order_id: orderData.order_id || orderData.orderId,
         prefill: {
           name: cName.trim(),
           email: cEmail.trim(),

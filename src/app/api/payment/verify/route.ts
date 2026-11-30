@@ -14,16 +14,9 @@ export async function POST(request: Request) {
       applicationData,
     } = body
 
-    if (!applicationData) {
-      return NextResponse.json(
-        { error: 'Missing application data' },
-        { status: 400 }
-      )
-    }
-
     const { isConfigured } = getRazorpayConfig()
 
-    // If Razorpay keys are configured, strictly verify signature
+    // If Razorpay keys are configured, strictly verify signature first
     if (isConfigured) {
       if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
         return NextResponse.json(
@@ -44,6 +37,22 @@ export async function POST(request: Request) {
           { status: 400 }
         )
       }
+    }
+
+    if (!applicationData) {
+      if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+        return NextResponse.json(
+          { error: 'Missing payment signature verification parameters' },
+          { status: 400 }
+        )
+      }
+      return NextResponse.json({
+        success: true,
+        verified: true,
+        payment_id: razorpay_payment_id,
+        order_id: razorpay_order_id,
+        message: 'Payment signature verified successfully.',
+      })
     }
 
     // Generate unique ticket ID (BWC or Christmas Town)

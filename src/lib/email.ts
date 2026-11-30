@@ -399,13 +399,17 @@ function renderChristmasTownEmailHtml(data: ApplicationPayload) {
 
 function renderBwcEmailHtml(data: ApplicationPayload) {
   const { ticketId, qrImageUrl } = getTicketDetails(data)
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://citymela.space'
+  const passUrl = `${baseUrl}/pass/${encodeURIComponent(ticketId)}`
   const isFamily = data.source === 'bwc-pass' || data.category?.includes('Family Pass')
-  const passBadge = isFamily ? 'BRAHMAPUTRA WINTER CARNIVAL PASS' : 'CARNIVAL REGISTRATION PASS'
+  const passBadge = isFamily ? 'Entry Pass' : 'Registration Confirmation'
   const passCategory = data.category?.replace(/^BWC\s*-\s*/, '') || data.stall_tier || 'Family Pass'
-  const helplineNumber = '919181051445'
+  const helplineNumber = data.source === 'bwc-brand' ? '919051116151' : '919181051445'
+  const helplineDisplay = data.source === 'bwc-brand' ? '+91 90511 16151' : '+91 91810 51445'
   const waHelpLink = `https://wa.me/${helplineNumber}?text=${encodeURIComponent(
-    `Hi City Mela Team, I have a question regarding my Brahmaputra Winter Carnival pass ${ticketId} for ${data.contact_name}.`
+    `Hi City Mela Team, here is my Brahmaputra Winter Carnival pass ${ticketId} for ${data.contact_name}.`
   )}`
+  const firstName = (data.contact_name || 'there').trim().split(/\s+/)[0]
 
   return `
 <!DOCTYPE html>
@@ -413,100 +417,133 @@ function renderBwcEmailHtml(data: ApplicationPayload) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark light">
-  <title>Your Brahmaputra Winter Carnival Pass — ${escapeHtml(ticketId)}</title>
+  <meta name="color-scheme" content="light">
+  <title>Brahmaputra Winter Carnival Pass (${escapeHtml(ticketId)})</title>
+  <style>
+    @media only screen and (max-width: 600px) {
+      .outer-pad { padding: 14px 8px !important; }
+      .header-pad { padding: 20px 16px !important; }
+      .body-pad { padding: 18px 14px !important; }
+      .ticket-pad { padding: 20px 14px 16px !important; }
+      .stack-col { display: block !important; width: 100% !important; padding-bottom: 12px !important; }
+      .hero-title { font-size: 22px !important; }
+      .btn-full { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    }
+  </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #1C1712; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #FAF6EE;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #1C1712; padding: 32px 12px;">
+<body style="margin: 0; padding: 0; background-color: #FAF6EE; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #1C1712;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" class="outer-pad" style="background-color: #FAF6EE; padding: 24px 14px;">
     <tr>
       <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; background-color: #251E17; border: 1px solid #4A3923; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.6);">
+        <!-- Main Website-Themed Paper Container -->
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background-color: #FFFFFF; border: 2px solid #1C1712; border-radius: 16px; overflow: hidden;">
+
+          <!-- Top Muga Gold Accent Strip -->
           <tr>
-            <td style="height: 5px; background: linear-gradient(90deg, #A8741A, #F3EBDB, #B8862B); line-height: 5px; font-size: 0;">&nbsp;</td>
+            <td style="height: 6px; background-color: #B8862B; line-height: 6px; font-size: 0;">&nbsp;</td>
           </tr>
+
+          <!-- Muga Gold Header -->
           <tr>
-            <td style="padding: 32px 28px 20px; text-align: center; background: radial-gradient(circle at top, #3B2A10 0%, #251E17 100%);">
-              <div style="display: inline-block; padding: 5px 14px; border-radius: 999px; background-color: rgba(168, 116, 26, 0.25); border: 1px solid rgba(184, 134, 43, 0.55); font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #F3EBDB; margin-bottom: 12px;">
-                CITY MELA PRESENTS &bull; 28 DEC 2026 &ndash; 3 JAN 2027
-              </div>
-              <h1 style="margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.5px; color: #ffffff; line-height: 1.2;">
-                Brahmaputra Winter Carnival
+            <td class="header-pad" style="padding: 22px 24px; text-align: left; background-color: #A8741A; border-bottom: 2px solid #1C1712;">
+              <p style="margin: 0 0 6px; font-size: 12px; font-weight: 700; color: #FAF6EE;">
+                Brahmaputra Winter Carnival &bull; 28 Dec 2026 &ndash; 3 Jan 2027
+              </p>
+              <h1 class="hero-title" style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.4px; color: #FFFFFF; line-height: 1.2;">
+                Your Digital Pass is Ready
               </h1>
-              <p style="margin: 8px 0 0; font-size: 14px; color: #E2D5C1; font-weight: 500;">
-                Your Official Digital Pass is Confirmed!
+            </td>
+          </tr>
+
+          <!-- Personal Greeting (drives Primary/Updates inbox snippet) -->
+          <tr>
+            <td class="body-pad" style="padding: 20px 22px 0;">
+              <p style="margin: 0 0 8px; font-size: 15px; line-height: 1.55; color: #1C1712;">
+                Hi ${escapeHtml(firstName)},
+              </p>
+              <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #3F372E;">
+                Thank you for registering for <strong>Brahmaputra Winter Carnival</strong>. Your registration ID is <strong>${escapeHtml(ticketId)}</strong> and your entry QR pass is attached below.
               </p>
             </td>
           </tr>
+
+          <!-- Main Body -->
           <tr>
-            <td style="padding: 0 24px;">
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background: linear-gradient(180deg, #2D2419 0%, #1C1712 100%); border: 1px solid #5C4524; border-radius: 20px; overflow: hidden;">
+            <td class="body-pad" style="padding: 18px 22px 24px;">
+              <!-- Inner Cream Ticket Stub -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FAF6EE; border: 2px solid #1C1712; border-radius: 14px; overflow: hidden;">
+                
+                <!-- Ticket Top Strip -->
                 <tr>
-                  <td style="padding: 16px 20px; background-color: #362A18; border-bottom: 1px solid #5C4524; text-align: center;">
+                  <td style="padding: 11px 18px; background-color: #F3EBDB; border-bottom: 1.5px solid #1C1712;">
                     <table width="100%" cellpadding="0" cellspacing="0" border="0">
                       <tr>
-                        <td align="left" style="font-size: 11px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #F3EBDB;">
+                        <td align="left" style="font-size: 12px; font-weight: 800; color: #7E560F;">
                           ${escapeHtml(passBadge)}
                         </td>
-                        <td align="right" style="font-size: 11px; font-weight: 700; color: #4ADE80;">
-                          &bull; CONFIRMED
+                        <td align="right" style="font-size: 12px; font-weight: 800; color: #1F7A4D; white-space: nowrap;">
+                          Pass ID: ${escapeHtml(ticketId)}
                         </td>
                       </tr>
                     </table>
                   </td>
                 </tr>
+
+                <!-- QR & Holder Block -->
                 <tr>
-                  <td style="padding: 28px 24px 20px; text-align: center;">
-                    <div style="display: inline-block; padding: 12px; background-color: #ffffff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 3px solid #A8741A;">
-                      <img src="${qrImageUrl}" alt="Pass QR Code" width="190" height="190" style="display: block; border-radius: 6px;" />
+                  <td class="ticket-pad" style="padding: 22px 20px 18px; text-align: center;">
+                    <div style="display: inline-block; padding: 12px; background-color: #FFFFFF; border-radius: 12px; border: 2px solid #1C1712;">
+                      <img src="${qrImageUrl}" alt="Pass QR Code" width="176" height="176" style="display: block; border-radius: 4px;" />
                     </div>
-                    <div style="margin-top: 18px;">
-                      <span style="display: inline-block; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #F3EBDB; background: rgba(168, 116, 26, 0.22); padding: 6px 18px; border-radius: 8px; border: 1px dashed rgba(184, 134, 43, 0.65);">
-                        ${escapeHtml(ticketId)}
-                      </span>
-                    </div>
-                    <div style="margin-top: 14px; font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: -0.3px;">
+
+                    <div style="margin-top: 14px; font-size: 20px; font-weight: 800; color: #1C1712; letter-spacing: -0.2px;">
                       ${escapeHtml(data.contact_name)}
                     </div>
-                    <div style="margin-top: 4px; font-size: 13px; font-weight: 700; color: #E8B85D; text-transform: uppercase; letter-spacing: 1px;">
+                    <div style="margin-top: 4px; font-size: 13px; font-weight: 700; color: #A8741A;">
                       ${escapeHtml(passCategory)}
                     </div>
                   </td>
                 </tr>
+
+                <!-- Dashed Divider -->
                 <tr>
-                  <td style="padding: 0 16px;">
-                    <div style="border-top: 2px dashed #5C4524; height: 1px; line-height: 1px; font-size: 0;">&nbsp;</div>
+                  <td style="padding: 0 18px;">
+                    <div style="border-top: 2px dashed #B8862B; height: 1px; line-height: 1px; font-size: 0;">&nbsp;</div>
                   </td>
                 </tr>
+
+                <!-- Responsive Details Grid -->
                 <tr>
-                  <td style="padding: 20px 24px;">
+                  <td style="padding: 18px 20px;">
                     <table width="100%" cellpadding="0" cellspacing="0" border="0">
                       <tr>
-                        <td width="50%" valign="top" style="padding-bottom: 14px;">
-                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">DATES</div>
-                          <div style="font-size: 13px; font-weight: 700; color: #FAF6EE; margin-top: 3px;">28 Dec 2026 &ndash; 3 Jan 2027</div>
-                          <div style="font-size: 11px; color: #D4C5AE;">Seven days by the river</div>
+                        <td class="stack-col" width="50%" valign="top" style="padding-bottom: 14px; padding-right: 10px;">
+                          <div style="font-size: 11px; font-weight: 700; color: #7E560F;">Dates</div>
+                          <div style="font-size: 14px; font-weight: 700; color: #1C1712; margin-top: 3px;">28 Dec 2026 &ndash; 3 Jan 2027</div>
                         </td>
-                        <td width="50%" valign="top" style="padding-bottom: 14px;">
-                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">VENUE</div>
-                          <div style="font-size: 13px; font-weight: 700; color: #FAF6EE; margin-top: 3px;">Sati Radhika Shanti Udyan</div>
-                          <div style="font-size: 11px; color: #D4C5AE;">Uzan Bazar Riverfront, Guwahati</div>
+                        <td class="stack-col" width="50%" valign="top" style="padding-bottom: 14px;">
+                          <div style="font-size: 11px; font-weight: 700; color: #7E560F;">Venue</div>
+                          <div style="font-size: 14px; font-weight: 700; color: #1C1712; margin-top: 3px;">Sati Radhika Shanti Udyan</div>
+                          <div style="font-size: 12px; color: #5A5045;">Uzan Bazar Riverfront, Guwahati</div>
                         </td>
                       </tr>
                       <tr>
-                        <td width="50%" valign="top" style="padding-bottom: 14px;">
-                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">WHATSAPP</div>
-                          <div style="font-size: 13px; font-weight: 700; color: #FAF6EE; margin-top: 3px; font-family: monospace;">+91 ${escapeHtml(data.whatsapp_number)}</div>
+                        <td class="stack-col" width="50%" valign="top" style="padding-bottom: 14px; padding-right: 10px;">
+                          <div style="font-size: 11px; font-weight: 700; color: #7E560F;">Phone / WhatsApp</div>
+                          <div style="font-size: 14px; font-weight: 700; color: #1C1712; margin-top: 3px;">
+                            <a href="tel:+91${escapeHtml(data.whatsapp_number)}" style="color: #1C1712 !important; text-decoration: none;">+91 ${escapeHtml(data.whatsapp_number)}</a>
+                          </div>
                         </td>
-                        <td width="50%" valign="top" style="padding-bottom: 14px;">
-                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">AREA / CITY</div>
-                          <div style="font-size: 13px; font-weight: 700; color: #FAF6EE; margin-top: 3px;">${escapeHtml(data.location_area || 'Guwahati')}</div>
+                        <td class="stack-col" width="50%" valign="top" style="padding-bottom: 14px;">
+                          <div style="font-size: 11px; font-weight: 700; color: #7E560F;">Area / City</div>
+                          <div style="font-size: 14px; font-weight: 700; color: #1C1712; margin-top: 3px;">${escapeHtml(data.location_area || 'Guwahati')}</div>
                         </td>
                       </tr>
                       ${data.hero_dishes ? `
                       <tr>
                         <td colspan="2" valign="top" style="padding-top: 4px;">
-                          <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #B8A790;">REGISTRATION DETAILS</div>
-                          <div style="font-size: 12px; font-weight: 600; color: #F3EBDB; margin-top: 4px; background: rgba(168, 116, 26, 0.14); padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(184, 134, 43, 0.35);">
+                          <div style="font-size: 11px; font-weight: 700; color: #7E560F;">Registration Details</div>
+                          <div style="font-size: 13px; font-weight: 600; color: #1C1712; margin-top: 6px; background-color: #FFFFFF; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #D9C8B0; line-height: 1.5;">
                             ${escapeHtml(data.hero_dishes)}
                           </div>
                         </td>
@@ -515,28 +552,40 @@ function renderBwcEmailHtml(data: ApplicationPayload) {
                     </table>
                   </td>
                 </tr>
+
+                <!-- Entry Instruction Note -->
                 <tr>
-                  <td style="padding: 14px 20px; background-color: rgba(168, 116, 26, 0.16); border-top: 1px solid #5C4524; text-align: center;">
-                    <p style="margin: 0; font-size: 12px; color: #FAF6EE; line-height: 1.5;">
-                      Present this QR code at the Lucky Draw desk every day you visit &mdash; each visit is one more entry into <strong style="color: #E8B85D;">The Great Brahmaputra Lucky Draw</strong>!
+                  <td style="padding: 12px 18px; background-color: #F3EBDB; border-top: 1.5px solid #B8862B;">
+                    <p style="margin: 0; font-size: 12px; color: #1C1712; line-height: 1.55;">
+                      Please show this QR code at the venue gate on your phone for quick check-in.
                     </p>
                   </td>
                 </tr>
               </table>
+
+              <!-- Single Clear Pass Link -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top: 18px;">
+                <tr>
+                  <td align="center">
+                    <a href="${passUrl}" target="_blank" class="btn-full" style="display: inline-block; background-color: #A8741A; color: #FFFFFF !important; text-decoration: none; font-size: 13px; font-weight: 700; padding: 12px 24px; border-radius: 8px; border: 2px solid #1C1712;">
+                      Open Pass in Browser
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin: 18px 0 0; font-size: 13px; color: #5A5045; line-height: 1.6;">
+                Have a question or need to update your registration? Reply directly to this email or reach us on <a href="${waHelpLink}" target="_blank" style="color: #1F7A4D; font-weight: 700; text-decoration: underline;">WhatsApp (${helplineDisplay})</a>.
+              </p>
             </td>
           </tr>
+
+          <!-- Footer -->
           <tr>
-            <td style="padding: 20px 24px 24px; text-align: center;">
-              <a href="${waHelpLink}" target="_blank" style="display: inline-block; background-color: #1F7A4D; color: #ffffff !important; text-decoration: none; font-size: 13px; font-weight: 800; padding: 12px 28px; border-radius: 999px;">
-                Questions? Chat with City Mela on WhatsApp
-              </a>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding: 20px 24px; background-color: #14100C; border-top: 1px solid #362A18; text-align: center;">
-              <p style="margin: 0; font-size: 11px; color: #B8A790; line-height: 1.5;">
-                Brahmaputra Winter Carnival &bull; Sati Radhika Shanti Udyan, Uzan Bazar Riverfront, Guwahati<br/>
-                City Mela, a unit of YWE Studios (OPC) Private Limited &bull; <a href="https://citymela.space" style="color: #E8B85D; text-decoration: none;">citymela.space</a>
+            <td style="padding: 16px 22px; background-color: #F3EBDB; border-top: 1.5px solid #D9C8B0;">
+              <p style="margin: 0; font-size: 12px; color: #5A5045; line-height: 1.55;">
+                Warm regards,<br/>
+                <strong style="color: #1C1712;">City Mela Team</strong> &bull; Brahmaputra Winter Carnival, Guwahati
               </p>
             </td>
           </tr>
@@ -547,6 +596,39 @@ function renderBwcEmailHtml(data: ApplicationPayload) {
 </body>
 </html>
   `
+}
+
+function renderBwcEmailText(data: ApplicationPayload): string {
+  const { ticketId } = getTicketDetails(data)
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://citymela.space'
+  const passUrl = `${baseUrl}/pass/${encodeURIComponent(ticketId)}`
+  const passCategory = data.category?.replace(/^BWC\s*-\s*/, '') || data.stall_tier || 'Family Pass'
+  const helplineDisplay = data.source === 'bwc-brand' ? '+91 90511 16151' : '+91 91810 51445'
+  const firstName = (data.contact_name || 'there').trim().split(/\s+/)[0]
+
+  return [
+    `Hi ${firstName},`,
+    '',
+    `Thank you for registering for Brahmaputra Winter Carnival. Your registration ID is ${ticketId}.`,
+    '',
+    `Holder: ${data.contact_name}`,
+    `Category: ${passCategory}`,
+    `Dates: 28 Dec 2026 - 3 Jan 2027`,
+    `Venue: Sati Radhika Shanti Udyan, Uzan Bazar Riverfront, Guwahati`,
+    `Phone / WhatsApp: +91 ${data.whatsapp_number}`,
+    `Area / City: ${data.location_area || 'Guwahati'}`,
+    data.hero_dishes ? `Details: ${data.hero_dishes}` : '',
+    '',
+    `View your QR pass: ${passUrl}`,
+    '',
+    `Please show this QR pass at the venue gate on your phone for check-in.`,
+    `If you have any questions, reply to this email or message us on WhatsApp at ${helplineDisplay}.`,
+    '',
+    `Warm regards,`,
+    `City Mela Team`,
+  ]
+    .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+    .join('\n')
 }
 
 function renderCustomerEmailHtml(data: ApplicationPayload) {
@@ -828,7 +910,7 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
     : `🔥 New Stall Application [${ticketId}]: ${data.brand_name} (${data.category})`
 
   const customerSubject = isBwc
-    ? `✨ Your Brahmaputra Winter Carnival Pass [${ticketId}] — City Mela`
+    ? `Brahmaputra Winter Carnival Pass (${ticketId})`
     : isChristmas
     ? `🎄 Your Christmas Town Pass [${ticketId}] — City Mela 2026`
     : isFamily
@@ -875,6 +957,7 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
         to: data.email,
         replyTo: ADMIN_EMAIL,
         subject: customerSubject,
+        text: isBwc ? renderBwcEmailText(data) : undefined,
         html: renderCustomerEmailHtml(data),
       })
 

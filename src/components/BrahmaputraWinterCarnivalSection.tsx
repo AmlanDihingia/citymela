@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { X, Loader2, ArrowLeft, Lock, ShieldCheck, CheckCircle2 } from 'lucide-react'
 
 type RegType =
   | 'pass'
@@ -30,6 +30,9 @@ const LABELS: Record<RegType, string> = {
   stall: 'Stall booking',
   brand: 'Brand partnership',
 }
+
+// Online Razorpay Checkout enabled for paid competition and stall registrations
+const ONLINE_PAYMENTS_ENABLED = true
 
 const ONLINE_PAYABLE: Partial<Record<RegType, boolean>> = {
   dance: true,
@@ -175,7 +178,7 @@ export default function BrahmaputraWinterCarnivalSection() {
     ticketId?: string
     emailSent?: boolean
     paidId?: string
-    payStatus?: 'idle' | 'opening' | 'paid' | 'pending'
+    payStatus?: 'idle' | 'opening' | 'verifying' | 'paid' | 'pending'
     regPayload: Record<string, string | null>
   } | null>(null)
 
@@ -521,7 +524,7 @@ export default function BrahmaputraWinterCarnivalSection() {
       lines.push(`${fl}: ${fee ? `₹${fee}` : 'Free'}`)
     }
 
-    const payable = Boolean(fee && ONLINE_PAYABLE[regType])
+    const payable = Boolean(ONLINE_PAYMENTS_ENABLED && fee && ONLINE_PAYABLE[regType])
     const gst = regType === 'stall' && payable && fee ? Math.round(fee * STALL_GST) : 0
     const total = (fee || 0) + gst
 
@@ -557,7 +560,7 @@ export default function BrahmaputraWinterCarnivalSection() {
       source: `bwc-${regType}`,
     }
 
-    // For free / offline-reviewed flows, register immediately via /api/apply so pass & email are issued
+    // For free / WhatsApp-payment flows, register via /api/apply and redirect straight to the pass QR page
     let issuedTicketId: string | undefined
     let emailSent = false
     if (!payable) {
@@ -569,15 +572,24 @@ export default function BrahmaputraWinterCarnivalSection() {
           body: JSON.stringify(regPayload),
         })
         const data = await res.json()
+        if (res.ok && data.success && data.ticket_id) {
+          window.location.href = `/pass/${encodeURIComponent(data.ticket_id)}`
+          return
+        }
         if (res.ok && data.success) {
           issuedTicketId = data.ticket_id
           emailSent = true
+        } else {
+          setFErr(data.error || 'Could not save registration. Please try again.')
+          setIsSubmitting(false)
+          return
         }
       } catch {
-        // Still allow WhatsApp fallback seamlessly
-      } finally {
+        setFErr('Network error submitting registration. Please try again.')
         setIsSubmitting(false)
+        return
       }
+      setIsSubmitting(false)
     }
 
     setDoneData({
@@ -602,13 +614,17 @@ export default function BrahmaputraWinterCarnivalSection() {
     })
 
     setTimeout(() => {
-      modalBodyRef.current?.scrollTo({
-        top: modalBodyRef.current.scrollHeight,
-        behavior: 'smooth',
-      })
       if (payable) {
+        modalBodyRef.current?.scrollTo({
+          top: 0,
+          behavior: 'smooth',
+        })
         payBtnRef.current?.focus()
       } else {
+        modalBodyRef.current?.scrollTo({
+          top: modalBodyRef.current.scrollHeight,
+          behavior: 'smooth',
+        })
         waBtnRef.current?.focus()
       }
     }, 50)
@@ -697,8 +713,8 @@ export default function BrahmaputraWinterCarnivalSection() {
       ).Razorpay
 
       const rz = new RazorpayCtor({
-        key: orderData.keyId,
-        order_id: orderData.orderId,
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || orderData.keyId,
+        order_id: orderData.order_id || orderData.orderId,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
         name: 'City Mela',
@@ -712,12 +728,13 @@ export default function BrahmaputraWinterCarnivalSection() {
           type: doneData.type,
           details: doneData.details.slice(0, 250),
         },
-        theme: { color: '#6E1423' },
+        theme: { color: '#A8741A' },
         handler: async (res: {
           razorpay_order_id: string
           razorpay_payment_id: string
           razorpay_signature: string
         }) => {
+          setDoneData((prev) => (prev ? { ...prev, payStatus: 'verifying' } : null))
           try {
             const verifyRes = await fetch('/api/payment/verify', {
               method: 'POST',
@@ -729,6 +746,10 @@ export default function BrahmaputraWinterCarnivalSection() {
             })
             const verifyData = await verifyRes.json()
             if (verifyRes.ok && verifyData.success) {
+              if (verifyData.ticket_id) {
+                window.location.href = `/pass/${encodeURIComponent(verifyData.ticket_id)}`
+                return
+              }
               const newWaHref = `https://wa.me/${doneData.to}?text=${encodeURIComponent(
                 `${doneData.msg}\nPaid online. Payment ID: ${res.razorpay_payment_id}\nPass ID: ${verifyData.ticket_id}`
               )}`
@@ -744,30 +765,24 @@ export default function BrahmaputraWinterCarnivalSection() {
                   : null
               )
             } else {
+              setFErr(
+                verifyData.error ||
+                  'Payment verification failed. Your registration has not been confirmed.'
+              )
               setDoneData((prev) =>
-                prev
-                  ? {
-                      ...prev,
-                      payStatus: 'pending',
-                      paidId: res.razorpay_payment_id,
-                    }
-                  : null
+                prev ? { ...prev, payStatus: 'idle' } : null
               )
             }
           } catch {
+            setFErr('Network error while verifying payment. Please try again or contact support.')
             setDoneData((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    payStatus: 'pending',
-                    paidId: res.razorpay_payment_id,
-                  }
-                : null
+              prev ? { ...prev, payStatus: 'idle' } : null
             )
           }
         },
         modal: {
           ondismiss: () => {
+            setFErr('Payment cancelled. Click Pay whenever you are ready to try again.')
             setDoneData((prev) => (prev ? { ...prev, payStatus: 'idle' } : null))
           },
         },
@@ -1932,6 +1947,424 @@ export default function BrahmaputraWinterCarnivalSection() {
                   padding: "22px 24px 28px",
                 }}
               >
+                {doneData?.payable ? (
+                  <div id="f-done" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    {/* Step Progress & Back Navigation */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        disabled={
+                          doneData.payStatus === 'opening' ||
+                          doneData.payStatus === 'verifying'
+                        }
+                        onClick={() => {
+                          setDoneData(null)
+                          setFErr('')
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          background: 'transparent',
+                          border: '1.5px solid #D9C8B0',
+                          borderRadius: 8,
+                          padding: '6px 12px',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: '#1C1712',
+                          cursor:
+                            doneData.payStatus === 'opening' ||
+                            doneData.payStatus === 'verifying'
+                              ? 'not-allowed'
+                              : 'pointer',
+                          opacity:
+                            doneData.payStatus === 'opening' ||
+                            doneData.payStatus === 'verifying'
+                              ? 0.5
+                              : 1,
+                        }}
+                      >
+                        <ArrowLeft size={14} />
+                        <span>Edit details</span>
+                      </button>
+
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          fontSize: 12,
+                          fontWeight: 700,
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            color: '#1F7A4D',
+                          }}
+                        >
+                          <CheckCircle2 size={14} />
+                          Details
+                        </span>
+                        <span style={{ color: '#B8862B' }}>→</span>
+                        <span
+                          style={{
+                            background: '#A8741A',
+                            color: '#FFFFFF',
+                            padding: '3px 10px',
+                            borderRadius: 999,
+                            border: '1.5px solid #1C1712',
+                          }}
+                        >
+                          2. Payment
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Order Summary Card */}
+                    <div
+                      style={{
+                        background: '#FFFFFF',
+                        border: '2px solid #1C1712',
+                        borderRadius: 14,
+                        overflow: 'hidden',
+                        boxShadow: '4px 4px 0 #E5D6BC',
+                      }}
+                    >
+                      {/* Summary Header */}
+                      <div
+                        style={{
+                          padding: '12px 16px',
+                          background: '#F3EBDB',
+                          borderBottom: '1.5px solid #1C1712',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 800,
+                            letterSpacing: '0.12em',
+                            textTransform: 'uppercase',
+                            color: '#7E560F',
+                          }}
+                        >
+                          Order Summary
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 800,
+                            color: '#1C1712',
+                          }}
+                        >
+                          {doneData.label}
+                        </span>
+                      </div>
+
+                      {/* Applicant & Selection Info */}
+                      <div
+                        style={{
+                          padding: '14px 16px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                          fontSize: 13.5,
+                          color: '#3F372E',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                          <span style={{ color: '#6E6254' }}>Applicant</span>
+                          <strong style={{ color: '#1C1712', textAlign: 'right' }}>
+                            {doneData.name}
+                          </strong>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                          <span style={{ color: '#6E6254' }}>Email</span>
+                          <span style={{ color: '#1C1712', fontWeight: 600, textAlign: 'right', wordBreak: 'break-word' }}>
+                            {doneData.email}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                          <span style={{ color: '#6E6254' }}>Phone</span>
+                          <span className="num" style={{ color: '#1C1712', fontWeight: 600 }}>
+                            {doneData.phone}
+                          </span>
+                        </div>
+
+                        {doneData.details
+                          .split(' | ')
+                          .filter(
+                            (part) =>
+                              part &&
+                              !part.startsWith('Registration fee:') &&
+                              !part.startsWith('Stall fee:') &&
+                              !part.startsWith('Partner offers:')
+                          )
+                          .map((part, idx) => {
+                            const colonIdx = part.indexOf(':')
+                            if (colonIdx === -1) return null
+                            const k = part.slice(0, colonIdx).trim()
+                            const v = part.slice(colonIdx + 1).trim()
+                            return (
+                              <div
+                                key={`${k}-${idx}`}
+                                style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}
+                              >
+                                <span style={{ color: '#6E6254' }}>{k}</span>
+                                <span style={{ color: '#1C1712', fontWeight: 600, textAlign: 'right' }}>
+                                  {v}
+                                </span>
+                              </div>
+                            )
+                          })}
+                      </div>
+
+                      {/* Fee Breakdown */}
+                      <div
+                        style={{
+                          padding: '14px 16px',
+                          background: '#FAF6EE',
+                          borderTop: '1.5px dashed #B8862B',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: 13.5,
+                            color: '#5A5045',
+                          }}
+                        >
+                          <span>{doneData.type === 'stall' ? 'Stall fee' : 'Registration fee'}</span>
+                          <span className="num" style={{ fontWeight: 700, color: '#1C1712' }}>
+                            ₹{(doneData.fee || 0).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+
+                        {doneData.gst > 0 && (
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              fontSize: 13.5,
+                              color: '#5A5045',
+                            }}
+                          >
+                            <span>GST (18%)</span>
+                            <span className="num" style={{ fontWeight: 700, color: '#1C1712' }}>
+                              ₹{doneData.gst.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        )}
+
+                        <div
+                          style={{
+                            borderTop: '1.5px solid #D9C8B0',
+                            paddingTop: 10,
+                            marginTop: 2,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'baseline',
+                          }}
+                        >
+                          <span style={{ fontSize: 15, fontWeight: 800, color: '#1C1712' }}>
+                            Total Payable
+                          </span>
+                          <span
+                            className="num"
+                            style={{ fontSize: 22, fontWeight: 900, color: '#A8741A' }}
+                          >
+                            ₹{doneData.total.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Verifying Payment Banner */}
+                    {doneData.payStatus === 'verifying' && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12,
+                          padding: '13px 16px',
+                          borderRadius: 10,
+                          background: '#F3EBDB',
+                          border: '2px solid #A8741A',
+                          color: '#1C1712',
+                          fontSize: 14,
+                          fontWeight: 700,
+                        }}
+                      >
+                        <Loader2
+                          size={18}
+                          className="animate-spin"
+                          style={{ color: '#A8741A', flexShrink: 0 }}
+                        />
+                        <span>Confirming your payment &amp; issuing your QR pass…</span>
+                      </div>
+                    )}
+
+                    {/* Error Feedback Banner */}
+                    {fErr && (
+                      <div
+                        role="alert"
+                        style={{
+                          padding: '11px 14px',
+                          borderRadius: 10,
+                          background: '#FEF2F2',
+                          border: '1.5px solid #DC2626',
+                          color: '#991B1B',
+                          fontSize: 13.5,
+                          fontWeight: 600,
+                          lineHeight: 1.45,
+                        }}
+                      >
+                        {fErr}
+                      </div>
+                    )}
+
+                    {/* Paid / Pending Fallback Confirmation */}
+                    {doneData.payStatus === 'paid' && (
+                      <p className="payok" id="f-paid">
+                        <b>Payment received.</b> Payment ID {doneData.paidId}. Your
+                        confirmation is on its way to {doneData.email}.
+                      </p>
+                    )}
+
+                    {/* Primary Pay CTA */}
+                    {doneData.payStatus !== 'paid' && (
+                      <button
+                        ref={payBtnRef}
+                        type="button"
+                        id="f-pay"
+                        disabled={
+                          doneData.payStatus === 'opening' ||
+                          doneData.payStatus === 'verifying'
+                        }
+                        onClick={handleStartPay}
+                        style={{
+                          width: '100%',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 9,
+                          background: '#A8741A',
+                          color: '#FFFFFF',
+                          border: '2px solid #1C1712',
+                          boxShadow: '0 4px 0 #1C1712',
+                          borderRadius: 10,
+                          padding: '14px 20px',
+                          fontSize: 15,
+                          fontWeight: 800,
+                          letterSpacing: '0.02em',
+                          cursor:
+                            doneData.payStatus === 'opening' ||
+                            doneData.payStatus === 'verifying'
+                              ? 'wait'
+                              : 'pointer',
+                          opacity:
+                            doneData.payStatus === 'opening' ||
+                            doneData.payStatus === 'verifying'
+                              ? 0.8
+                              : 1,
+                        }}
+                      >
+                        {doneData.payStatus === 'opening' ||
+                        doneData.payStatus === 'verifying' ? (
+                          <>
+                            <Loader2 size={17} className="animate-spin" />
+                            <span>
+                              {doneData.payStatus === 'verifying'
+                                ? 'Verifying Payment…'
+                                : 'Opening Razorpay Checkout…'}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Lock size={16} />
+                            <span>Pay ₹{doneData.total.toLocaleString('en-IN')} Securely</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    {/* QR Pass button if already paid */}
+                    {doneData.ticketId && doneData.payStatus === 'paid' && (
+                      <a
+                        className="btn btn-pass"
+                        href={`/pass/${encodeURIComponent(doneData.ticketId)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ width: '100%', justifyContent: 'center', textAlign: 'center' }}
+                      >
+                        View Digital QR Pass
+                      </a>
+                    )}
+
+                    {/* Security & Payment Methods Bar */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 6,
+                        paddingTop: 2,
+                        textAlign: 'center',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          color: '#1F7A4D',
+                        }}
+                      >
+                        <ShieldCheck size={15} />
+                        <span>Secured by Razorpay · UPI, GPay, Cards &amp; NetBanking</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 12.5, color: '#6E6254' }}>
+                        Need help with payment?{' '}
+                        <a
+                          ref={waBtnRef}
+                          id="f-wa"
+                          href={doneData.waHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            color: '#1C1712',
+                            fontWeight: 700,
+                            textDecoration: 'underline',
+                          }}
+                        >
+                          Chat on WhatsApp ({doneData.waNumDisplay})
+                        </a>
+                      </p>
+                    </div>
+                  </div>
+                ) : (
                 <form id="lead" onSubmit={handleSubmit} noValidate style={{ background: "transparent", border: 0, borderRadius: 0, padding: 0, boxShadow: "none" }}>
                   <fieldset className="field">
                     <legend>I want to register for</legend>
@@ -2479,14 +2912,50 @@ export default function BrahmaputraWinterCarnivalSection() {
                       {fErr}
                     </p>
                   )}
+
+                  {isSubmitting && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '12px 16px',
+                        borderRadius: 10,
+                        background: '#F3EBDB',
+                        border: '2px solid #A8741A',
+                        color: '#1C1712',
+                        fontSize: 14,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <Loader2
+                        className="w-5 h-5 animate-spin"
+                        style={{ color: '#A8741A', flexShrink: 0 }}
+                      />
+                      <span>Submitting your registration &amp; preparing your QR pass…</span>
+                    </div>
+                  )}
       
                   <button
                     className="btn btn-solid"
                     type="submit"
                     disabled={isSubmitting}
-                    style={{ alignSelf: 'flex-start' }}
+                    style={{
+                      alignSelf: 'flex-start',
+                      opacity: isSubmitting ? 0.85 : 1,
+                      cursor: isSubmitting ? 'wait' : 'pointer',
+                    }}
                   >
-                    {isSubmitting ? 'Submitting…' : 'Continue'}
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Submitting…</span>
+                      </>
+                    ) : (
+                      'Continue'
+                    )}
                   </button>
       
                   {doneData && (
@@ -2545,18 +3014,37 @@ export default function BrahmaputraWinterCarnivalSection() {
                           <>
                             <b>One last step.</b> Tap below to send your registration to
                             us on WhatsApp.
-                            {doneData.fee ? ' We’ll reply with payment details to confirm your entry.' : ''}
+                            {doneData.fee
+                              ? ' We’ll reply with payment details to confirm your entry.'
+                              : ''}
                             {doneData.ticketId && (
                               <>
                                 {' '}
-                                Your digital pass <span className="num">{doneData.ticketId}</span>{' '}
-                                has also been emailed to {doneData.email}.
+                                {doneData.fee ? (
+                                  <>
+                                    (Ref:{' '}
+                                    <span className="num">{doneData.ticketId}</span> sent
+                                    to {doneData.email})
+                                  </>
+                                ) : (
+                                  <>
+                                    Your digital pass{' '}
+                                    <span className="num">{doneData.ticketId}</span> has
+                                    also been emailed to {doneData.email}.
+                                  </>
+                                )}
                               </>
                             )}
                           </>
                         )}
                       </p>
       
+                      {doneData.payable && fErr && (
+                        <p className="err" role="alert">
+                          {fErr}
+                        </p>
+                      )}
+
                       {doneData.payable &&
                         doneData.payStatus !== 'paid' &&
                         doneData.payStatus !== 'pending' && (
@@ -2589,16 +3077,17 @@ export default function BrahmaputraWinterCarnivalSection() {
                       )}
       
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                        {doneData.ticketId && (
-                          <a
-                            className="btn btn-pass"
-                            href={`/pass/${encodeURIComponent(doneData.ticketId)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            View QR Pass
-                          </a>
-                        )}
+                        {doneData.ticketId &&
+                          (!doneData.fee || doneData.payStatus === 'paid') && (
+                            <a
+                              className="btn btn-pass"
+                              href={`/pass/${encodeURIComponent(doneData.ticketId)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              View QR Pass
+                            </a>
+                          )}
                         <a
                           ref={waBtnRef}
                           className="btn"
@@ -2625,6 +3114,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                     </div>
                   )}
                 </form>
+                )}
               </div>
             </div>
           </div>,

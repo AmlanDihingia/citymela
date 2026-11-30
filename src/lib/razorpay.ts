@@ -38,7 +38,12 @@ export function verifyRazorpaySignature({
       .update(`${orderId}|${paymentId}`)
       .digest('hex')
 
-    return generatedSignature === signature
+    const expectedBuf = Buffer.from(generatedSignature, 'utf8')
+    const actualBuf = Buffer.from(signature, 'utf8')
+    if (expectedBuf.length !== actualBuf.length) {
+      return false
+    }
+    return crypto.timingSafeEqual(expectedBuf, actualBuf)
   } catch (err) {
     console.error('Error verifying Razorpay signature:', err)
     return false
