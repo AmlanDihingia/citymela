@@ -36,8 +36,10 @@ const ONLINE_PAYMENTS_ENABLED = true
 
 const ONLINE_PAYABLE: Partial<Record<RegType, boolean>> = {
   dance: true,
+  band: true,
   art: true,
   mic: true,
+  fashion: true,
   stall: true,
 }
 
@@ -2124,8 +2126,15 @@ export default function BrahmaputraWinterCarnivalSection() {
                                 key={`${k}-${idx}`}
                                 style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}
                               >
-                                <span style={{ color: '#6E6254' }}>{k}</span>
-                                <span style={{ color: '#1C1712', fontWeight: 600, textAlign: 'right' }}>
+                                <span style={{ color: '#6E6254', flexShrink: 0 }}>{k}</span>
+                                <span
+                                  style={{
+                                    color: '#1C1712',
+                                    fontWeight: 600,
+                                    textAlign: 'right',
+                                    wordBreak: 'break-word',
+                                  }}
+                                >
                                   {v}
                                 </span>
                               </div>
