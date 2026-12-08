@@ -556,9 +556,18 @@ function renderBwcEmailHtml(data: ApplicationPayload) {
                 <!-- Entry Instruction Note -->
                 <tr>
                   <td style="padding: 12px 18px; background-color: #F3EBDB; border-top: 1.5px solid #B8862B;">
+                    ${isFamily ? `
                     <p style="margin: 0; font-size: 12px; color: #1C1712; line-height: 1.55;">
-                      Please show this QR code at the venue gate on your phone for quick check-in.
+                      Please note that park tickets are mandatory as per park rules... The family pass gives you access to all free services at the carnival and qualifies you for a lucky draw.
                     </p>
+                    <p style="margin: 6px 0 0; font-size: 12px; font-weight: 700; color: #1C1712; line-height: 1.55;">
+                      Please Show this QR Code at the Lucky Draw Desk
+                    </p>
+                    ` : `
+                    <p style="margin: 0; font-size: 12px; color: #1C1712; line-height: 1.55;">
+                      Please note that park tickets are mandatory as per park rules. Please show this QR code at the venue gate on your phone for quick check-in.
+                    </p>
+                    `}
                   </td>
                 </tr>
               </table>
@@ -602,9 +611,19 @@ function renderBwcEmailText(data: ApplicationPayload): string {
   const { ticketId } = getTicketDetails(data)
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://citymela.space'
   const passUrl = `${baseUrl}/pass/${encodeURIComponent(ticketId)}`
+  const isFamily = data.source === 'bwc-pass' || data.category?.includes('Family Pass')
   const passCategory = data.category?.replace(/^BWC\s*-\s*/, '') || data.stall_tier || 'Family Pass'
   const helplineDisplay = data.source === 'bwc-brand' ? '+91 90511 16151' : '+91 91810 51445'
   const firstName = (data.contact_name || 'there').trim().split(/\s+/)[0]
+
+  const entryNote = isFamily
+    ? [
+        'Please note that park tickets are mandatory as per park rules... The family pass gives you access to all free services at the carnival and qualifies you for a lucky draw.',
+        'Please Show this QR Code at the Lucky Draw Desk',
+      ]
+    : [
+        'Please note that park tickets are mandatory as per park rules. Please show this QR pass at the venue gate on your phone for quick check-in.',
+      ]
 
   return [
     `Hi ${firstName},`,
@@ -621,7 +640,7 @@ function renderBwcEmailText(data: ApplicationPayload): string {
     '',
     `View your QR pass: ${passUrl}`,
     '',
-    `Please show this QR pass at the venue gate on your phone for check-in.`,
+    ...entryNote,
     `If you have any questions, reply to this email or message us on WhatsApp at ${helplineDisplay}.`,
     '',
     `Warm regards,`,
