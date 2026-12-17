@@ -12,6 +12,8 @@ type RegType =
   | 'mic'
   | 'fashion'
   | 'creator'
+  | 'panja'
+  | 'photography'
   | 'stall'
   | 'brand'
 
@@ -26,6 +28,8 @@ const LABELS: Record<RegType, string> = {
   art: 'Art Competition',
   mic: 'Open Mic',
   creator: 'City Mela Creator Challenge',
+  panja: 'Brahmaputra Panja Championship',
+  photography: 'Brahmaputra Sunset Photography',
   fashion: 'Fashion Show (designer / brand)',
   stall: 'Stall booking',
   brand: 'Brand partnership',
@@ -72,6 +76,9 @@ export default function BrahmaputraWinterCarnivalSection() {
   const xNameRef = useRef<HTMLInputElement | null>(null)
   const xLinkRef = useRef<HTMLInputElement | null>(null)
   const cHandleRef = useRef<HTMLInputElement | null>(null)
+  const panjaAgeRef = useRef<HTMLInputElement | null>(null)
+  const photoAgeRef = useRef<HTMLInputElement | null>(null)
+  const photoHandleRef = useRef<HTMLInputElement | null>(null)
   const sNameRef = useRef<HTMLInputElement | null>(null)
   const rNameRef = useRef<HTMLInputElement | null>(null)
   const payBtnRef = useRef<HTMLButtonElement | null>(null)
@@ -148,6 +155,12 @@ export default function BrahmaputraWinterCarnivalSection() {
 
   const [cHandle, setCHandle] = useState('')
   const [cFoll, setCFoll] = useState('')
+
+  const [panjaAge, setPanjaAge] = useState('')
+  const [panjaGender, setPanjaGender] = useState('Male')
+
+  const [photoAge, setPhotoAge] = useState('')
+  const [photoHandle, setPhotoHandle] = useState('')
 
   const [sName, setSName] = useState('')
   const [sSize, setSSize] = useState<StallSize>('5×10 ft')
@@ -470,6 +483,17 @@ export default function BrahmaputraWinterCarnivalSection() {
       if (cFoll.trim()) lines.push(`Followers: ${cFoll.trim()}`)
       subjectTitle = `Creator: ${cHandle.trim()}`
     }
+    if (regType === 'panja') {
+      if (!panjaAge.trim()) return fail('Add your age.', panjaAgeRef)
+      lines.push(`Age: ${panjaAge.trim()}`, `Gender: ${panjaGender}`)
+      subjectTitle = `Panja: ${name}`
+    }
+    if (regType === 'photography') {
+      if (!photoAge.trim()) return fail('Add your age.', photoAgeRef)
+      if (!photoHandle.trim()) return fail('Add your social media handle.', photoHandleRef)
+      lines.push(`Age: ${photoAge.trim()}`, `Social media: ${photoHandle.trim()}`)
+      subjectTitle = `Photography: ${name}`
+    }
     if (regType === 'stall') {
       if (!sName.trim()) return fail('Add your business name.', sNameRef)
       const sd = Number(sDays)
@@ -505,7 +529,7 @@ export default function BrahmaputraWinterCarnivalSection() {
     if (regType === 'art') fee = [99, 149, 199][ag(aAge)]
     if (regType === 'mic') fee = [99, 149, 199][ag(mAge)]
     if (regType === 'band' || regType === 'fashion') fee = 1500
-    if (regType === 'creator') fee = 0
+    if (regType === 'creator' || regType === 'panja' || regType === 'photography') fee = 0
     if (regType === 'stall') {
       const dd = Number(sDays)
       const W: Record<StallSize, number> = {
@@ -550,7 +574,12 @@ export default function BrahmaputraWinterCarnivalSection() {
       contact_name: name,
       email,
       whatsapp_number: phone.replace(/\D/g, '').slice(-10),
-      instagram_handle: regType === 'creator' ? cHandle.trim() : null,
+      instagram_handle:
+        regType === 'creator'
+          ? cHandle.trim()
+          : regType === 'photography'
+          ? photoHandle.trim()
+          : null,
       kitchen_type: `Brahmaputra Winter Carnival · ${LABELS[regType]}`,
       category: `BWC - ${LABELS[regType]}`,
       hero_dishes: lines.join(' | '),
@@ -1053,6 +1082,22 @@ export default function BrahmaputraWinterCarnivalSection() {
             <a
               className="card link"
               href="#register"
+              onClick={(e) => handlePick('panja', undefined, e)}
+            >
+              <span className="who">Arm wrestling</span>
+              <b>Panja Championship</b>
+            </a>
+            <a
+              className="card link"
+              href="#register"
+              onClick={(e) => handlePick('photography', undefined, e)}
+            >
+              <span className="who">Photographers</span>
+              <b>Sunset Photography</b>
+            </a>
+            <a
+              className="card link"
+              href="#register"
               onClick={(e) => handlePick('stall', undefined, e)}
             >
               <span className="who">Home businesses</span>
@@ -1107,7 +1152,7 @@ export default function BrahmaputraWinterCarnivalSection() {
               Compete. <span className="m">Win cash prizes.</span>
             </h2>
             <p className="voice">
-              Six competitions with cash prizes. Winners perform or are honoured at
+              Eight competitions with cash prizes. Winners perform or are honoured at
               Champions Night on 3 January.
             </p>
           </div>
@@ -1278,6 +1323,46 @@ export default function BrahmaputraWinterCarnivalSection() {
                 onClick={(e) => handlePick('creator', undefined, e)}
               >
                 Join the challenge
+              </a>
+            </article>
+
+            <article className="card comp">
+              <div className="ch">
+                <h3>Brahmaputra Panja Championship</h3>
+                <span className="date">Free entry</span>
+              </div>
+              <p>
+                Arm-wrestling showdown by the river. Open to all challengers.
+              </p>
+              <p className="fee">
+                <span>Entry fee</span> Free
+              </p>
+              <a
+                className="btn btn-ghost sm"
+                href="#register"
+                onClick={(e) => handlePick('panja', undefined, e)}
+              >
+                Register for Panja
+              </a>
+            </article>
+
+            <article className="card comp">
+              <div className="ch">
+                <h3>Brahmaputra Sunset Photography</h3>
+                <span className="date">All 7 days</span>
+              </div>
+              <p>
+                Capture the golden hour over the Brahmaputra at the carnival.
+              </p>
+              <p className="fee">
+                <span>Entry fee</span> Free
+              </p>
+              <a
+                className="btn btn-ghost sm"
+                href="#register"
+                onClick={(e) => handlePick('photography', undefined, e)}
+              >
+                Register for Photography
               </a>
             </article>
           </div>
@@ -1497,6 +1582,10 @@ export default function BrahmaputraWinterCarnivalSection() {
                       ? "Fashion Show"
                       : t === "creator"
                       ? "Creator Challenge"
+                      : t === "panja"
+                      ? "Panja Championship"
+                      : t === "photography"
+                      ? "Sunset Photography"
                       : t === "stall"
                       ? "Book a Stall"
                       : LABELS[t]}
@@ -2399,6 +2488,10 @@ export default function BrahmaputraWinterCarnivalSection() {
                               ? 'Fashion Show'
                               : t === 'creator'
                               ? 'Creator Challenge'
+                              : t === 'panja'
+                              ? 'Panja Championship'
+                              : t === 'photography'
+                              ? 'Sunset Photography'
                               : t === 'stall'
                               ? 'Stall'
                               : LABELS[t]}
@@ -2788,6 +2881,70 @@ export default function BrahmaputraWinterCarnivalSection() {
                           placeholder="Enter follower count (optional)"
                           value={cFoll}
                           onChange={(e) => setCFoll(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {regType === 'panja' && (
+                    <div className="grp" data-for="panja">
+                      <div className="field">
+                        <label htmlFor="panja-age">Age</label>
+                        <input
+                          ref={panjaAgeRef}
+                          id="panja-age"
+                          type="number"
+                          inputMode="numeric"
+                          min="1"
+                          placeholder="Enter your age"
+                          value={panjaAge}
+                          onChange={(e) => setPanjaAge(e.target.value)}
+                        />
+                      </div>
+                      <fieldset className="field">
+                        <legend>Gender</legend>
+                        <div className="chips">
+                          {['Male', 'Female', 'Other'].map((g) => (
+                            <label className="chip" key={g}>
+                              <input
+                                type="radio"
+                                name="panja-gender"
+                                value={g}
+                                checked={panjaGender === g}
+                                onChange={() => setPanjaGender(g)}
+                              />
+                              <span>{g}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    </div>
+                  )}
+
+                  {regType === 'photography' && (
+                    <div className="grp" data-for="photography">
+                      <div className="field">
+                        <label htmlFor="photo-age">Age</label>
+                        <input
+                          ref={photoAgeRef}
+                          id="photo-age"
+                          type="number"
+                          inputMode="numeric"
+                          min="1"
+                          placeholder="Enter your age"
+                          value={photoAge}
+                          onChange={(e) => setPhotoAge(e.target.value)}
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="photo-handle">Social media handle</label>
+                        <input
+                          ref={photoHandleRef}
+                          id="photo-handle"
+                          type="text"
+                          placeholder="Enter your Instagram / social media handle"
+                          value={photoHandle}
+                          onChange={(e) => setPhotoHandle(e.target.value)}
                         />
                       </div>
                     </div>
