@@ -533,8 +533,8 @@ export default function BrahmaputraWinterCarnivalSection() {
     if (regType === 'stall') {
       const dd = Number(sDays)
       const W: Record<StallSize, number> = {
-        '5×10 ft': 12000,
-        '10×10 ft': 22000,
+        '5×10 ft': 15000,
+        '10×10 ft': 25000,
         'Brand activation': 35000,
       }
       const D: Record<StallSize, number> = {
@@ -1430,20 +1430,20 @@ export default function BrahmaputraWinterCarnivalSection() {
             <span className="tag">Brands</span>
           </div>
           <p className="stfrom">
-            Starts from <b>₹1,715 a day</b>*
+            Starts from <b>₹2,145 a day</b>*
           </p>
           <div className="comps st3">
             <article className="card comp">
               <div className="ch">
                 <h3>5×10 ft compact stall</h3>
-                <span className="date">₹1,715/day</span>
+                <span className="date">₹2,145/day</span>
               </div>
               <p>
                 For home businesses, home bakers, handmade jewellery, first-timers
                 and college students. Share it with a friend.
               </p>
               <p className="fee">
-                <span>7 days</span> ₹12,000
+                <span>7 days</span> ₹15,000 + GST
               </p>
               <a
                 className="btn btn-ghost sm"
@@ -1457,11 +1457,11 @@ export default function BrahmaputraWinterCarnivalSection() {
             <article className="card comp">
               <div className="ch">
                 <h3>10×10 ft brand stall</h3>
-                <span className="date">₹3,145/day</span>
+                <span className="date">₹3,575/day</span>
               </div>
               <p>For brands and established businesses.</p>
               <p className="fee">
-                <span>7 days</span> ₹22,000
+                <span>7 days</span> ₹25,000 + GST
               </p>
               <a
                 className="btn btn-ghost sm"
@@ -1482,7 +1482,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                 market.
               </p>
               <p className="fee">
-                <span>7 days</span> ₹35,000
+                <span>7 days</span> ₹35,000 + GST
               </p>
               <a
                 className="btn btn-ghost sm"
