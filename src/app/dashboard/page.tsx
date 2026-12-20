@@ -41,13 +41,22 @@ export default async function DashboardPage({
   if (supabaseUrl && !supabaseUrl.includes('placeholder.supabase.co')) {
     try {
       const supabase = createClient()
-      const { data, error } = await supabase
-        .from('applications')
-        .select('*')
-        .order('created_at', { ascending: false })
+      const pageSize = 1000
+      let from = 0
 
-      if (!error && Array.isArray(data)) {
-        supabaseApps = data
+      while (true) {
+        const { data, error } = await supabase
+          .from('applications')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, from + pageSize - 1)
+
+        if (error || !Array.isArray(data) || data.length === 0) break
+
+        supabaseApps.push(...data)
+        if (data.length < pageSize) break
+        from += pageSize
       }
     } catch {
       // Supabase is offline or paused; fallback to local apps
