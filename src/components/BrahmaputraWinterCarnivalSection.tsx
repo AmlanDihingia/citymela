@@ -549,15 +549,15 @@ export default function BrahmaputraWinterCarnivalSection({
         regType === 'stall'
           ? 'Stall fee'
           : regType === 'pass'
-            ? 'Total (Family Pass + Add-ons)'
-            : 'Registration fee'
+          ? 'Total (Family Pass + Add-ons)'
+          : 'Registration fee'
       lines.push(`${fl}: ${fee ? `₹${fee}` : 'Free'}`)
     }
 
     const payable = Boolean(
       ONLINE_PAYMENTS_ENABLED &&
-      fee &&
-      (ONLINE_PAYABLE[regType] || (regType === 'pass' && fee > 0))
+        fee &&
+        (ONLINE_PAYABLE[regType] || (regType === 'pass' && fee > 0))
     )
     const gst = regType === 'stall' && payable && fee ? Math.round(fee * STALL_GST) : 0
     const total = (fee || 0) + gst
@@ -2734,18 +2734,18 @@ export default function BrahmaputraWinterCarnivalSection({
                                     t === 'dance'
                                       ? danceFee
                                       : t === 'art'
-                                        ? artFee
-                                        : t === 'mic'
-                                          ? micFee
-                                          : 0
+                                      ? artFee
+                                      : t === 'mic'
+                                      ? micFee
+                                      : 0
                                   const itemDetail =
                                     t === 'dance'
                                       ? ` (${dFormat}, ${dAge})`
                                       : t === 'art'
-                                        ? ` (${aAge})`
-                                        : t === 'mic'
-                                          ? ` (${mAge})`
-                                          : ''
+                                      ? ` (${aAge})`
+                                      : t === 'mic'
+                                      ? ` (${mAge})`
+                                      : ''
                                   return (
                                     <li key={t}>
                                       {LABELS[t]}
