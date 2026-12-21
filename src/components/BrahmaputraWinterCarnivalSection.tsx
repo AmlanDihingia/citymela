@@ -58,6 +58,7 @@ export default function BrahmaputraWinterCarnivalSection({
   const panjaAgeRef = useRef<HTMLInputElement | null>(null)
   const photoAgeRef = useRef<HTMLInputElement | null>(null)
   const photoHandleRef = useRef<HTMLInputElement | null>(null)
+  const zumbaAgeRef = useRef<HTMLInputElement | null>(null)
   const sNameRef = useRef<HTMLInputElement | null>(null)
   const rNameRef = useRef<HTMLInputElement | null>(null)
   const payBtnRef = useRef<HTMLButtonElement | null>(null)
@@ -145,6 +146,7 @@ export default function BrahmaputraWinterCarnivalSection({
 
   const [photoAge, setPhotoAge] = useState('')
   const [photoHandle, setPhotoHandle] = useState('')
+  const [zumbaAge, setZumbaAge] = useState('')
 
   const [sName, setSName] = useState('')
   const [sSize, setSSize] = useState<StallSize>(initialStallSize ?? '5×10 ft')
@@ -462,7 +464,8 @@ export default function BrahmaputraWinterCarnivalSection({
       subjectTitle = `Photography: ${name}`
     }
     if (regType === 'zumba') {
-      lines.push('Session: The last workout of 2026')
+      if (!zumbaAge.trim()) return fail('Add your age.', zumbaAgeRef)
+      lines.push('Session: The last workout of 2026', `Age: ${zumbaAge.trim()}`)
       subjectTitle = `Zumba: ${name}`
     }
     if (regType === 'stall') {
@@ -2910,9 +2913,21 @@ export default function BrahmaputraWinterCarnivalSection({
 
                   {regType === 'zumba' && (
                     <div className="grp" data-for="zumba">
-                      <p className="note" style={{ marginTop: 0, marginBottom: 4, fontWeight: 700, color: '#1C1712' }}>
+                      <p className="note" style={{ marginTop: 0, marginBottom: 12, fontWeight: 700, color: '#1C1712' }}>
                         The last workout of 2026 — Free riverside Zumba session.
                       </p>
+                      <div className="field">
+                        <label htmlFor="zumba-age">Age</label>
+                        <input
+                          ref={zumbaAgeRef}
+                          id="zumba-age"
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="Enter your age"
+                          value={zumbaAge}
+                          onChange={(e) => setZumbaAge(e.target.value)}
+                        />
+                      </div>
                     </div>
                   )}
 
