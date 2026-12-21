@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Loader2, ArrowLeft, Lock, ShieldCheck, CheckCircle2 } from 'lucide-react'
 import { RegType, BWC_LABELS as LABELS, BWC_REG_SLUGS } from '@/lib/bwc-events'
+import BwcLandingRedesign from './BwcLandingRedesign'
 
 type AgeCat = 'Kids (under 10)' | 'Junior (10 to 17)' | 'Senior (18 and above)'
 type DanceFormat = 'Solo' | 'Duet' | 'Group'
@@ -842,6 +843,10 @@ export default function BrahmaputraWinterCarnivalSection({
       setFErr('We couldn’t start the payment. Please try again, or WhatsApp us to pay.')
       setDoneData((prev) => (prev ? { ...prev, payStatus: 'idle' } : null))
     }
+  }
+
+  if (!standaloneFormType) {
+    return <BwcLandingRedesign />
   }
 
   return (

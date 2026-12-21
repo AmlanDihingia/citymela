@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import './christmas-town.css'
 import './bwc.css'
+import './bwc-redesign.css'
 import FloatingWhatsApp from '@/components/FloatingWhatsApp'
 
 export const viewport: Viewport = {
