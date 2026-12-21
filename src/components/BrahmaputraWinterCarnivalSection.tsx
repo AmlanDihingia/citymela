@@ -480,6 +480,10 @@ export default function BrahmaputraWinterCarnivalSection({
       lines.push(`Age: ${photoAge.trim()}`, `Social media: ${photoHandle.trim()}`)
       subjectTitle = `Photography: ${name}`
     }
+    if (regType === 'zumba') {
+      lines.push('Session: The last workout of 2026')
+      subjectTitle = `Zumba: ${name}`
+    }
     if (regType === 'stall') {
       if (!sName.trim()) return fail('Add your business name.', sNameRef)
       const sd = Number(sDays)
@@ -515,7 +519,7 @@ export default function BrahmaputraWinterCarnivalSection({
     if (regType === 'art') fee = [99, 149, 199][ag(aAge)]
     if (regType === 'mic') fee = [99, 149, 199][ag(mAge)]
     if (regType === 'band' || regType === 'fashion') fee = 1500
-    if (regType === 'creator' || regType === 'panja' || regType === 'photography') fee = 0
+    if (regType === 'creator' || regType === 'panja' || regType === 'photography' || regType === 'zumba') fee = 0
     if (regType === 'stall') {
       const dd = Number(sDays)
       const W: Record<StallSize, number> = {
@@ -1086,6 +1090,14 @@ export default function BrahmaputraWinterCarnivalSection({
                 <a
                   className="card link"
                   href="#register"
+                  onClick={(e) => handlePick('zumba', undefined, e)}
+                >
+                  <span className="who">The last workout of 2026</span>
+                  <b>Zumba</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
                   onClick={(e) => handlePick('stall', undefined, e)}
                 >
                   <span className="who">Home businesses</span>
@@ -1353,6 +1365,26 @@ export default function BrahmaputraWinterCarnivalSection({
                     Register for Photography
                   </a>
                 </article>
+
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>Zumba</h3>
+                    <span className="date">31 Dec</span>
+                  </div>
+                  <p>
+                    <strong>The last workout of 2026.</strong> High-energy riverside Zumba session to wrap up the year together.
+                  </p>
+                  <p className="fee">
+                    <span>Entry fee</span> Free
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('zumba', undefined, e)}
+                  >
+                    Register for Zumba
+                  </a>
+                </article>
               </div>
             </div>
           </section>
@@ -1574,9 +1606,11 @@ export default function BrahmaputraWinterCarnivalSection({
                                     ? "Panja Championship"
                                     : t === "photography"
                                       ? "Sunset Photography"
-                                      : t === "stall"
-                                        ? "Book a Stall"
-                                        : LABELS[t]}
+                                      : t === "zumba"
+                                        ? "Zumba (Last Workout of 2026)"
+                                        : t === "stall"
+                                          ? "Book a Stall"
+                                          : LABELS[t]}
                       </button>
                     ))}
                   </div>
@@ -2530,6 +2564,8 @@ export default function BrahmaputraWinterCarnivalSection({
                                   ? 'Panja Championship'
                                   : t === 'photography'
                                   ? 'Sunset Photography'
+                                  : t === 'zumba'
+                                  ? 'Zumba (Last workout of 2026)'
                                   : t === 'stall'
                                   ? 'Stall'
                                   : LABELS[t]
@@ -2967,6 +3003,14 @@ export default function BrahmaputraWinterCarnivalSection({
                           onChange={(e) => setPhotoHandle(e.target.value)}
                         />
                       </div>
+                    </div>
+                  )}
+
+                  {regType === 'zumba' && (
+                    <div className="grp" data-for="zumba">
+                      <p className="note" style={{ marginTop: 0, marginBottom: 4, fontWeight: 700, color: '#1C1712' }}>
+                        The last workout of 2026 — Free riverside Zumba session.
+                      </p>
                     </div>
                   )}
 
