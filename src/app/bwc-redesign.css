@@ -1753,6 +1753,100 @@
   box-shadow: 4px 4px 0 var(--ink);
 }
 
+.bwc-v2 .addon.paid .row1 b::after {
+  content: "Paid";
+  margin-left: 8px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  background: var(--g2);
+  color: #fff;
+  border-radius: 99px;
+  padding: 3px 8px;
+  vertical-align: middle;
+  font-weight: 800;
+}
+
+.bwc-v2 .people {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.bwc-v2 .person {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  animation: bwcFade 0.3s ease;
+}
+
+.bwc-v2 .person .n {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--gl);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.bwc-v2 .person input,
+.bwc-v2 .person select {
+  min-height: 44px;
+  padding: 9px 10px;
+}
+
+.bwc-v2 .person.pd {
+  grid-template-columns: 28px minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(0, 1fr);
+}
+
+.bwc-v2 .person.pd .n {
+  grid-row: span 2;
+}
+
+.bwc-v2 .person.pd [data-f="cat"] {
+  grid-column: 2 / 4;
+}
+
+.bwc-v2 .person.pd.dn [data-f="fmt"] {
+  grid-column: 2;
+}
+
+.bwc-v2 .person.pd.dn [data-f="cat"] {
+  grid-column: 3;
+}
+
+.bwc-v2 .person.pd .fee-tag {
+  grid-column: 4;
+  text-align: right;
+}
+
+.bwc-v2 .person + .person {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 2px dashed #e2d3b5;
+}
+
+.bwc-v2 .fee-tag {
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--soft);
+  text-align: right;
+  line-height: 1.1;
+}
+
+.bwc-v2 .fee-tag.set {
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.bwc-v2 .reg-main .bad {
+  border-color: #b3261e;
+  background: #fff1ee;
+}
+
 .bwc-v2 .cart {
   background: var(--ink);
   color: #fff;
@@ -1766,6 +1860,23 @@
   gap: 16px;
   align-items: center;
   flex-wrap: wrap;
+}
+
+.bwc-v2 .cart .tot {
+  text-align: right;
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--gl);
+  line-height: 1.05;
+}
+
+.bwc-v2 .cart .tot small {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d9cfc0;
+  font-weight: 800;
 }
 
 .bwc-v2 .cart b {
@@ -1800,6 +1911,38 @@
   }
   .bwc-v2 .qty {
     margin-left: auto;
+  }
+  .bwc-v2 .person {
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .bwc-v2 .person input[data-f="name"] {
+    grid-column: 2 / 4;
+  }
+  .bwc-v2 .person .n {
+    grid-row: span 3;
+  }
+  .bwc-v2 .person.pd,
+  .bwc-v2 .person.pd.dn {
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .bwc-v2 .person.pd .n {
+    grid-row: span 3;
+  }
+  .bwc-v2 .person.pd [data-f="cat"] {
+    grid-column: 2 / 4;
+  }
+  .bwc-v2 .person.pd.dn [data-f="fmt"] {
+    grid-column: 2 / 4;
+  }
+  .bwc-v2 .person.pd.dn [data-f="cat"] {
+    grid-column: 2 / 4;
+  }
+  .bwc-v2 .person.pd .fee-tag {
+    grid-column: 2 / 4;
+    text-align: left;
+  }
+  .bwc-v2 .cart .tot {
+    text-align: left;
   }
 }
 

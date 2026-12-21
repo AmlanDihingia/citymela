@@ -15,6 +15,13 @@ import {
   Filter,
   Sparkles,
   Users,
+  Send,
+  CreditCard,
+  X,
+  Loader2,
+  Copy,
+  Check,
+  AlertCircle,
 } from 'lucide-react'
 
 type FestivalFilter = 'all' | 'bwc' | 'lgf' | 'other'
@@ -83,6 +90,15 @@ function formatDate(dateString: string) {
   }
 }
 
+function extractSuggestedAmount(app: ApplicationPayload): string {
+  const combined = `${app.stall_tier || ''} ${app.hero_dishes || ''}`
+  const match = combined.match(/₹\s*([\d,]+)/)
+  if (match && match[1]) {
+    return match[1].replace(/,/g, '')
+  }
+  return ''
+}
+
 interface DashboardClientProps {
   applications: ApplicationPayload[]
   currentUserEmail: string | null
@@ -98,6 +114,25 @@ export default function DashboardClient({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
+
+  // BWC Interakt WhatsApp actions state
+  const [resendingKey, setResendingKey] = useState<string | null>(null)
+  const [waFeedback, setWaFeedback] = useState<{
+    type: 'success' | 'error'
+    text: string
+  } | null>(null)
+  const [payLinkTarget, setPayLinkTarget] = useState<ApplicationPayload | null>(null)
+  const [payAmount, setPayAmount] = useState('')
+  const [payDescription, setPayDescription] = useState('')
+  const [sendingPayLink, setSendingPayLink] = useState(false)
+  const [payLinkError, setPayLinkError] = useState<string | null>(null)
+  const [payLinkResult, setPayLinkResult] = useState<{
+    url: string
+    whatsappSent: boolean
+    whatsappError?: string
+    isMock?: boolean
+  } | null>(null)
+  const [copiedLink, setCopiedLink] = useState(false)
 
   // Counts per festival
   const counts = useMemo(() => {
@@ -131,6 +166,30 @@ export default function DashboardClient({
     return Array.from(set).sort()
   }, [applications, festivalFilter])
 
+  // Match both direct event registrations and Family Passes that selected the event as an add-on
+  const matchesCategory = (app: ApplicationPayload, selected: string) => {
+    const label = (app.category || app.kitchen_type || '').trim()
+    if (label === selected) return true
+
+    const isFamilyPass =
+      app.source === 'bwc-pass' || label.toLowerCase() === 'bwc - family pass'
+    if (!isFamilyPass) return false
+
+    const sel = selected.toLowerCase()
+    const details = `${app.hero_dishes || ''} ${app.additional_notes || ''}`.toLowerCase()
+    if (!details) return false
+
+    if (sel.includes('zumba')) return details.includes('zumba')
+    if (sel.includes('dance')) return details.includes('dance')
+    if (sel.includes('art')) return details.includes('art competition') || /\bart\b/.test(details)
+    if (sel.includes('open mic')) return details.includes('open mic')
+    if (sel.includes('panja')) return details.includes('panja')
+    if (sel.includes('photography')) return details.includes('photography')
+    if (sel.includes('creator')) return details.includes('creator challenge') || details.includes('creator')
+    if (sel.includes('battle of the bands')) return details.includes('battle of the bands')
+    return false
+  }
+
   // Filtered list
   const filteredApps = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -140,9 +199,8 @@ export default function DashboardClient({
       }
       if (statusFilter === 'checked_in' && !app.checked_in) return false
       if (statusFilter === 'pending_checkin' && app.checked_in) return false
-      if (categoryFilter !== 'all') {
-        const label = (app.category || app.kitchen_type || '').trim()
-        if (label !== categoryFilter) return false
+      if (categoryFilter !== 'all' && !matchesCategory(app, categoryFilter)) {
+        return false
       }
       if (q) {
         const haystack = [
@@ -240,6 +298,92 @@ export default function DashboardClient({
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
+  }
+
+  const handleResendBwcPass = async (app: ApplicationPayload, rowKey: string) => {
+    setWaFeedback(null)
+    setResendingKey(rowKey)
+    try {
+      const res = await fetch('/api/whatsapp/resend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ application: app }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        setWaFeedback({
+          type: 'error',
+          text: `Failed to send WhatsApp pass to ${app.contact_name}: ${
+            data.error || 'Interakt error'
+          }`,
+        })
+      } else {
+        setWaFeedback({
+          type: 'success',
+          text: `BWC pass (${data.ticket_id}) sent on WhatsApp to +91 ${app.whatsapp_number} via Interakt.`,
+        })
+      }
+    } catch {
+      setWaFeedback({
+        type: 'error',
+        text: `Network error sending WhatsApp pass to ${app.contact_name}.`,
+      })
+    } finally {
+      setResendingKey(null)
+    }
+  }
+
+  const openPayLinkModal = (app: ApplicationPayload) => {
+    setPayLinkTarget(app)
+    setPayAmount(extractSuggestedAmount(app))
+    const cat =
+      app.category?.replace(/^BWC\s*-\s*/i, '').trim() ||
+      'Brahmaputra Winter Carnival'
+    setPayDescription(`Brahmaputra Winter Carnival · ${cat}`)
+    setPayLinkError(null)
+    setPayLinkResult(null)
+    setCopiedLink(false)
+  }
+
+  const handleCreateAndSendPayLink = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!payLinkTarget) return
+    const amt = Math.round(Number(payAmount))
+    if (!Number.isFinite(amt) || amt < 1) {
+      setPayLinkError('Please enter a valid amount in ₹ (minimum ₹1).')
+      return
+    }
+
+    setSendingPayLink(true)
+    setPayLinkError(null)
+    setPayLinkResult(null)
+
+    try {
+      const res = await fetch('/api/payment/create-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          application: payLinkTarget,
+          amount: amt,
+          description: payDescription.trim() || undefined,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        setPayLinkError(data.error || 'Could not create payment link.')
+      } else {
+        setPayLinkResult({
+          url: data.paymentLinkUrl,
+          whatsappSent: Boolean(data.whatsappSent),
+          whatsappError: data.whatsappError,
+          isMock: Boolean(data.isMock),
+        })
+      }
+    } catch {
+      setPayLinkError('Network error while creating payment link.')
+    } finally {
+      setSendingPayLink(false)
+    }
   }
 
   return (
@@ -510,6 +654,34 @@ export default function DashboardClient({
             </div>
 
             {/* Search + Category + Status Controls */}
+            {waFeedback && (
+              <div
+                role="status"
+                className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-xs font-semibold border ${
+                  waFeedback.type === 'success'
+                    ? 'bg-[#16A34A]/15 border-[#16A34A]/40 text-[#86efac]'
+                    : 'bg-red-500/15 border-red-500/40 text-red-300'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {waFeedback.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{waFeedback.text}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWaFeedback(null)}
+                  className="text-current opacity-70 hover:opacity-100 cursor-pointer"
+                  aria-label="Dismiss message"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-6 relative">
                 <Search className="w-4 h-4 text-[#a39b8f] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -682,7 +854,43 @@ export default function DashboardClient({
 
                         {/* Actions */}
                         <td className="px-5 py-4 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-1.5">
+                          <div className="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                            {fest === 'bwc' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleResendBwcPass(
+                                      app,
+                                      `${app.id || ''}_${app.ticket_id || ''}_${idx}`
+                                    )
+                                  }
+                                  disabled={
+                                    resendingKey ===
+                                    `${app.id || ''}_${app.ticket_id || ''}_${idx}`
+                                  }
+                                  title="Send / Resend BWC QR Pass on WhatsApp via Interakt"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#A8741A]/20 hover:bg-[#A8741A]/35 text-[#E8B85D] border border-[#A8741A]/50 rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                                >
+                                  {resendingKey ===
+                                  `${app.id || ''}_${app.ticket_id || ''}_${idx}` ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Send className="w-3 h-3" />
+                                  )}
+                                  WA Pass
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openPayLinkModal(app)}
+                                  title="Create Razorpay Payment Link & send on WhatsApp via Interakt"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#FFD400]/15 hover:bg-[#FFD400]/25 text-[#FFD400] border border-[#FFD400]/40 rounded-full text-xs font-bold transition cursor-pointer"
+                                >
+                                  <CreditCard className="w-3 h-3" />
+                                  Pay Link
+                                </button>
+                              </>
+                            )}
                             {app.ticket_id && (
                               <a
                                 href={`/pass/${encodeURIComponent(app.ticket_id)}`}
@@ -759,6 +967,185 @@ export default function DashboardClient({
           </div>
         </div>
       </div>
+
+      {/* BWC Admin Payment Link Modal */}
+      {payLinkTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          onClick={() => !sendingPayLink && setPayLinkTarget(null)}
+        >
+          <div
+            className="w-full max-w-md bg-[#1d1a17] border border-[#2f2a25] rounded-2xl shadow-2xl overflow-hidden text-[#F7ECEF]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#24201c] border-b border-[#2f2a25] flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E8B85D]">
+                  Brahmaputra Winter Carnival · Interakt
+                </span>
+                <h3 className="text-base font-bold text-white mt-0.5">
+                  Send Payment Link on WhatsApp
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={sendingPayLink}
+                onClick={() => setPayLinkTarget(null)}
+                className="p-1.5 rounded-full text-[#a39b8f] hover:text-white hover:bg-[#2a2622] cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateAndSendPayLink} className="p-5 space-y-4">
+              <div className="bg-[#141210] border border-[#2a2622] rounded-xl p-3.5 text-xs space-y-1">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#a39b8f]">Applicant</span>
+                  <span className="font-bold text-white text-right">
+                    {payLinkTarget.contact_name}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#a39b8f]">WhatsApp</span>
+                  <span className="font-mono text-[#FFD400]">
+                    +91 {payLinkTarget.whatsapp_number}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#a39b8f]">Category</span>
+                  <span className="text-[#e7e5e4] text-right">
+                    {payLinkTarget.category || payLinkTarget.kitchen_type}
+                  </span>
+                </div>
+                {payLinkTarget.ticket_id && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#a39b8f]">Pass / Ref ID</span>
+                    <span className="font-mono text-[#e7e5e4]">
+                      {payLinkTarget.ticket_id}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                  Amount (₹ INR)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  required
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  placeholder="e.g. 1500"
+                  className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#FFD400] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                  Payment Description (shown on Razorpay)
+                </label>
+                <input
+                  type="text"
+                  value={payDescription}
+                  onChange={(e) => setPayDescription(e.target.value)}
+                  placeholder="Brahmaputra Winter Carnival registration"
+                  className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#FFD400] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                />
+              </div>
+
+              {payLinkError && (
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs">
+                  {payLinkError}
+                </div>
+              )}
+
+              {payLinkResult && (
+                <div className="p-3.5 rounded-xl bg-[#141210] border border-[#2f2a25] space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`font-bold ${
+                        payLinkResult.whatsappSent ? 'text-[#22c55e]' : 'text-[#FFD400]'
+                      }`}
+                    >
+                      {payLinkResult.whatsappSent
+                        ? 'Payment link created & sent on WhatsApp!'
+                        : 'Payment link created (WhatsApp not sent)'}
+                    </span>
+                    {payLinkResult.isMock && (
+                      <span className="px-2 py-0.5 rounded bg-[#2a2622] text-[#a39b8f] text-[10px]">
+                        Simulated
+                      </span>
+                    )}
+                  </div>
+
+                  {!payLinkResult.whatsappSent && payLinkResult.whatsappError && (
+                    <p className="text-red-300">{payLinkResult.whatsappError}</p>
+                  )}
+
+                  <div className="flex items-center gap-2 bg-[#1d1a17] border border-[#2f2a25] rounded-lg px-2.5 py-2">
+                    <span className="font-mono text-[11px] text-[#FFD400] truncate flex-1">
+                      {payLinkResult.url}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(payLinkResult.url)
+                        setCopiedLink(true)
+                        setTimeout(() => setCopiedLink(false), 1800)
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#2a2622] hover:bg-[#38332e] text-white font-semibold cursor-pointer shrink-0"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check className="w-3 h-3 text-[#22c55e]" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={sendingPayLink}
+                  onClick={() => setPayLinkTarget(null)}
+                  className="px-4 py-2 rounded-xl bg-[#2a2622] hover:bg-[#38332e] text-xs font-bold text-[#d8d2c8] cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingPayLink}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#A8741A] hover:bg-[#8E6114] text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                >
+                  {sendingPayLink ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Sending…
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      Create &amp; Send via Interakt
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

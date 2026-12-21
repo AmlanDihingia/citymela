@@ -301,12 +301,129 @@ const REG_LIST: { type: RegType; title: string; sub: string }[] = [
   { type: 'brand', title: 'Brand partnership', sub: 'Talk to us' },
 ]
 
-const FREE_ADDONS: { type: RegType; label: string; desc: string }[] = [
-  { type: 'panja', label: 'Panja Championship', desc: 'Free · every day · powered by Fit 7' },
-  { type: 'photography', label: 'Sunset Photography Championship', desc: 'Free · every day · phone or camera · with Sunset Club' },
-  { type: 'creator', label: 'Creator Challenge', desc: 'Free · all week · post & collab by 2 Jan' },
-  { type: 'zumba', label: 'Zumba with Narzi', desc: 'Free · Thu 31 Dec · 5–6 PM · ladies only' },
+type AgeCatKey = 'kids' | 'junior' | 'senior' | ''
+type DanceFmt = 'solo' | 'duet' | 'group'
+
+interface AddonEntry {
+  name: string
+  age: string
+  gender: string
+  format: DanceFmt
+  category: AgeCatKey
+}
+
+interface AddonDef {
+  type: RegType
+  label: string
+  desc: string
+  max: number
+  paid?: 'dance' | 'solo'
+  ladies?: boolean
+}
+
+const AGE_CATS: { k: Exclude<AgeCatKey, ''>; t: string }[] = [
+  { k: 'kids', t: 'Kids under 10' },
+  { k: 'junior', t: 'Junior 10–17' },
+  { k: 'senior', t: 'Senior 18+' },
 ]
+
+const SOLO_FEES: Record<Exclude<AgeCatKey, ''>, number> = {
+  kids: 99,
+  junior: 149,
+  senior: 199,
+}
+
+const DANCE_FEES: Record<DanceFmt, Record<Exclude<AgeCatKey, ''>, number>> = {
+  solo: { kids: 99, junior: 149, senior: 199 },
+  duet: { kids: 129, junior: 179, senior: 229 },
+  group: { kids: 149, junior: 199, senior: 249 },
+}
+
+const catOfAge = (ageStr: string): AgeCatKey => {
+  if (ageStr === '' || Number.isNaN(Number(ageStr))) return ''
+  const n = Number(ageStr)
+  return n < 10 ? 'kids' : n <= 17 ? 'junior' : 'senior'
+}
+
+const entryFee = (addon: AddonDef, entry: AddonEntry): number | null => {
+  if (!addon.paid) return 0
+  if (!entry.category) return null
+  return addon.paid === 'dance'
+    ? DANCE_FEES[entry.format][entry.category]
+    : SOLO_FEES[entry.category]
+}
+
+const formatInr = (n: number) => '₹' + n.toLocaleString('en-IN')
+
+const ALL_ADDONS: AddonDef[] = [
+  {
+    type: 'dance',
+    label: 'Brahmaputra Dance Off',
+    desc: 'Tue 29 Dec · solo, duet or group · groups compete in their oldest member’s category',
+    max: 10,
+    paid: 'dance',
+  },
+  {
+    type: 'mic',
+    label: 'Open Mic',
+    desc: 'Every day · with Irshaad · ₹99 / ₹149 / ₹199 by age group',
+    max: 10,
+    paid: 'solo',
+  },
+  {
+    type: 'art',
+    label: 'Art Competition',
+    desc: 'Mon 28 Dec · ₹99 / ₹149 / ₹199 by age group',
+    max: 10,
+    paid: 'solo',
+  },
+  {
+    type: 'panja',
+    label: 'Panja Championship',
+    desc: 'Free · every day · powered by Fit 7',
+    max: 10,
+  },
+  {
+    type: 'photography',
+    label: 'Sunset Photography Championship',
+    desc: 'Free · every day · phone or camera · with Sunset Club',
+    max: 10,
+  },
+  {
+    type: 'creator',
+    label: 'Creator Challenge',
+    desc: 'Free · all week · post & collab by 2 Jan',
+    max: 10,
+  },
+  {
+    type: 'zumba',
+    label: 'Zumba with Narzi',
+    desc: 'Free · Thu 31 Dec · 5–6 PM · ladies only',
+    max: 10,
+    ladies: true,
+  },
+]
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined') return resolve(false)
+    if ((window as unknown as { Razorpay?: unknown }).Razorpay) return resolve(true)
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    )
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true))
+      existing.addEventListener('error', () => resolve(false))
+      return
+    }
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.async = true
+    script.onload = () => resolve(true)
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+}
 
 function ArrowIcon() {
   return (
@@ -328,17 +445,13 @@ export default function BwcLandingRedesign() {
     s: '--',
   })
 
-  // Inline Family Pass form state (posts directly to /api/apply -> /pass/[ticket_id])
+  // Inline Family Pass form state (supports free & paid competition add-ons with per-person fields)
   const [fpName, setFpName] = useState('')
   const [fpPhone, setFpPhone] = useState('')
   const [fpEmail, setFpEmail] = useState('')
   const [fpSize, setFpSize] = useState('4')
-  const [addonQty, setAddonQty] = useState<Record<string, number>>({
-    panja: 0,
-    photography: 0,
-    creator: 0,
-    zumba: 0,
-  })
+  const [addonEntries, setAddonEntries] = useState<Record<string, AddonEntry[]>>({})
+  const [badFields, setBadFields] = useState<Record<string, boolean>>({})
   const [fpSubmitting, setFpSubmitting] = useState(false)
   const [fpError, setFpError] = useState('')
 
@@ -426,66 +539,280 @@ export default function BwcLandingRedesign() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  const adjustAddon = (k: string, delta: number) => {
-    setAddonQty((prev) => ({
-      ...prev,
-      [k]: Math.max(0, Math.min(10, (prev[k] || 0) + delta)),
-    }))
+  const adjustAddon = (addon: AddonDef, delta: number) => {
+    setAddonEntries((prev) => {
+      const cur = prev[addon.type] || []
+      const nextLen = Math.max(0, Math.min(addon.max, cur.length + delta))
+      if (nextLen === cur.length) return prev
+      if (nextLen < cur.length) {
+        return { ...prev, [addon.type]: cur.slice(0, nextLen) }
+      }
+      const added: AddonEntry = {
+        name: '',
+        age: '',
+        gender: addon.ladies ? 'Female' : '',
+        format: 'solo',
+        category: '',
+      }
+      return { ...prev, [addon.type]: [...cur, added] }
+    })
   }
 
-  const selectedAddons = FREE_ADDONS.filter((a) => (addonQty[a.type] || 0) > 0)
-  const totalSpots = selectedAddons.reduce((sum, a) => sum + (addonQty[a.type] || 0), 0)
+  const updateEntry = (
+    addonType: string,
+    idx: number,
+    patch: Partial<AddonEntry>
+  ) => {
+    setAddonEntries((prev) => {
+      const list = [...(prev[addonType] || [])]
+      const current = list[idx]
+      if (!current) return prev
+      const next: AddonEntry = { ...current, ...patch }
+      if (patch.age !== undefined) {
+        const autoCat = catOfAge(patch.age)
+        if (autoCat) next.category = autoCat
+      }
+      list[idx] = next
+      return { ...prev, [addonType]: list }
+    })
+  }
+
+  const cartSummary = useMemo(() => {
+    let total = 0
+    let spots = 0
+    let pending = 0
+    const lines: { label: string; count: number; sub: number; paid: boolean }[] = []
+
+    ALL_ADDONS.forEach((a) => {
+      const list = addonEntries[a.type] || []
+      if (!list.length) return
+      spots += list.length
+      let sub = 0
+      list.forEach((entry) => {
+        const f = entryFee(a, entry)
+        if (a.paid) {
+          if (f === null) pending += 1
+          else sub += f
+        }
+      })
+      total += sub
+      lines.push({ label: a.label, count: list.length, sub, paid: Boolean(a.paid) })
+    })
+
+    return { total, spots, pending, lines }
+  }, [addonEntries])
 
   const handleFamilyPassSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setFpError('')
 
+    const bad: Record<string, boolean> = {}
     const name = fpName.trim()
     const phone = fpPhone.trim()
     const email = fpEmail.trim()
 
-    if (!name) return setFpError('Please enter your name.')
+    if (!name) bad['fp-name'] = true
     if (!/^[0-9+ ]{10,14}$/.test(phone) || phone.replace(/\D/g, '').length < 10) {
-      return setFpError('Please enter a valid 10-digit WhatsApp phone number.')
+      bad['fp-phone'] = true
     }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return setFpError('Please enter a valid email address to receive your QR pass.')
+      bad['fp-email'] = true
     }
 
-    const picked = selectedAddons.map((a) => `${a.label} (${addonQty[a.type]})`)
+    ALL_ADDONS.forEach((a) => {
+      const list = addonEntries[a.type] || []
+      list.forEach((entry, i) => {
+        const base = `${a.type}-${i}`
+        if (!entry.name.trim()) bad[`${base}-name`] = true
+        if (!entry.age.trim()) bad[`${base}-age`] = true
+        if (!entry.gender.trim()) bad[`${base}-gender`] = true
+        if (a.paid && !entry.category) bad[`${base}-cat`] = true
+      })
+    })
+
+    setBadFields(bad)
+    if (Object.keys(bad).length > 0) {
+      return setFpError(
+        'Please fill in the highlighted fields (name, phone, valid email, and name, age, gender and age group for every entry).'
+      )
+    }
+
+    const pickedSummary: string[] = []
+    ALL_ADDONS.forEach((a) => {
+      const list = addonEntries[a.type] || []
+      if (!list.length) return
+      const entriesDesc = list
+        .map((entry, idx) => {
+          const f = entryFee(a, entry) || 0
+          const parts = [
+            `#${idx + 1} ${entry.name.trim()}`,
+            `Age ${entry.age}`,
+            entry.gender,
+            ...(a.paid === 'dance' ? [entry.format] : []),
+            ...(a.paid ? [entry.category, `₹${f}`] : ['Free']),
+          ]
+          return parts.join(', ')
+        })
+        .join('; ')
+      pickedSummary.push(`${a.label} (${list.length}): ${entriesDesc}`)
+    })
+
+    const totalFees = cartSummary.total
     const details = [
       `Family members: ${fpSize.trim() || '-'}`,
       'Area: Guwahati',
-      ...(picked.length > 0 ? [`Add-ons: ${picked.join(', ')}`] : []),
-      'Registration fee: Free',
+      ...(pickedSummary.length > 0 ? [`Add-ons: ${pickedSummary.join(' | ')}`] : []),
+      totalFees > 0 ? `Total entry fees: ₹${totalFees}` : 'Registration fee: Free',
     ].join(' | ')
+
+    const applicationData = {
+      brand_name: `Family Pass: ${name}`,
+      contact_name: name,
+      email,
+      whatsapp_number: phone.replace(/\D/g, '').slice(-10),
+      instagram_handle: null,
+      kitchen_type: 'Brahmaputra Winter Carnival · Family Pass',
+      category: 'BWC - Family Pass',
+      hero_dishes: details,
+      stall_tier: totalFees > 0 ? `Family Pass + Add-ons (₹${totalFees})` : 'Family Pass',
+      location_area: 'Guwahati',
+      additional_notes: `Email: ${email}`,
+      source: 'bwc-pass',
+    }
 
     setFpSubmitting(true)
     try {
-      const res = await fetch('/api/apply', {
+      // Free pass (no paid add-ons) -> submit directly to /api/apply
+      if (totalFees === 0) {
+        const res = await fetch('/api/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(applicationData),
+        })
+        const data = await res.json()
+        if (res.ok && data.success && data.ticket_id) {
+          window.location.href = `/pass/${encodeURIComponent(data.ticket_id)}`
+          return
+        }
+        setFpError(data.error || 'Could not save your pass. Please try again.')
+        return
+      }
+
+      // Paid competition add-ons -> create Razorpay order & verify
+      const orderRes = await fetch('/api/payment/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          brand_name: `Family Pass: ${name}`,
-          contact_name: name,
-          email,
-          whatsapp_number: phone.replace(/\D/g, '').slice(-10),
-          instagram_handle: null,
-          kitchen_type: 'Brahmaputra Winter Carnival · Family Pass',
-          category: 'BWC - Family Pass',
-          hero_dishes: details,
-          stall_tier: 'Family Pass',
-          location_area: 'Guwahati',
-          additional_notes: `Email: ${email}`,
-          source: 'bwc-pass',
+          amount: totalFees,
+          currency: 'INR',
+          receipt: `bwc_pass_${Date.now()}`,
+          notes: {
+            type: 'pass',
+            details: details.slice(0, 250),
+          },
         }),
       })
-      const data = await res.json()
-      if (res.ok && data.success && data.ticket_id) {
-        window.location.href = `/pass/${encodeURIComponent(data.ticket_id)}`
+      const orderData = await orderRes.json()
+      if (!orderRes.ok || !orderData.success) {
+        setFpError(orderData.error || 'Could not start payment. Please try again.')
         return
       }
-      setFpError(data.error || 'Could not save your pass. Please try again.')
+
+      // Simulated payment mode when Razorpay keys are not yet configured locally
+      if (orderData.isMock) {
+        const verifyRes = await fetch('/api/payment/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            razorpay_order_id: orderData.orderId,
+            razorpay_payment_id: `pay_sim_${Date.now()}`,
+            razorpay_signature: 'sim_signature',
+            applicationData,
+          }),
+        })
+        const verifyData = await verifyRes.json()
+        if (verifyRes.ok && verifyData.success && verifyData.ticket_id) {
+          window.location.href = `/pass/${encodeURIComponent(verifyData.ticket_id)}`
+          return
+        }
+        setFpError(verifyData.error || 'Could not confirm your pass. Please try again.')
+        return
+      }
+
+      const loaded = await loadRazorpayScript()
+      if (!loaded) {
+        setFpError('The payment window could not load. Please try again or WhatsApp us.')
+        return
+      }
+
+      const RazorpayCtor = (
+        window as unknown as {
+          Razorpay: new (opts: Record<string, unknown>) => {
+            on: (ev: string, cb: (r: { error?: { description?: string } }) => void) => void
+            open: () => void
+          }
+        }
+      ).Razorpay
+
+      const rz = new RazorpayCtor({
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || orderData.keyId,
+        order_id: orderData.order_id || orderData.orderId,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: 'City Mela',
+        description: 'Brahmaputra Winter Carnival · Family Pass & Competitions',
+        prefill: {
+          name,
+          email,
+          contact: phone.replace(/\D/g, '').slice(-10),
+        },
+        notes: {
+          type: 'pass',
+          details: details.slice(0, 250),
+        },
+        theme: { color: '#A8741A' },
+        handler: async (res: {
+          razorpay_order_id: string
+          razorpay_payment_id: string
+          razorpay_signature: string
+        }) => {
+          try {
+            const verifyRes = await fetch('/api/payment/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...res,
+                applicationData,
+              }),
+            })
+            const verifyData = await verifyRes.json()
+            if (verifyRes.ok && verifyData.success && verifyData.ticket_id) {
+              window.location.href = `/pass/${encodeURIComponent(verifyData.ticket_id)}`
+              return
+            }
+            setFpError(
+              verifyData.error ||
+                'Payment received, but we could not finish generating your pass. Please WhatsApp us.'
+            )
+          } catch {
+            setFpError('Network error verifying payment. Please WhatsApp us.')
+          } finally {
+            setFpSubmitting(false)
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setFpSubmitting(false)
+          },
+        },
+      })
+
+      rz.on('payment.failed', (r) => {
+        setFpError(r.error?.description || 'Payment failed. Please try again.')
+        setFpSubmitting(false)
+      })
+      rz.open()
+      return
     } catch {
       setFpError('Network error submitting registration. Please try again.')
     } finally {
@@ -1068,7 +1395,7 @@ export default function BwcLandingRedesign() {
               </span>
               <h3>Get your Family Pass</h3>
               <p>
-                One pass for the whole family: entry to the Big Brahmaputra Lucky Draw, with winners every day. Add free activities below, or open the full form for paid competition entries.
+                One pass for the whole family: entry to the Big Brahmaputra Lucky Draw, with winners every day. Add competition entries and free activities for your family below; entry fees are worked out by age group.
               </p>
               <div className="fgrid">
                 <label>
@@ -1077,8 +1404,12 @@ export default function BwcLandingRedesign() {
                     id="fp-name"
                     name="name"
                     autoComplete="name"
+                    className={badFields['fp-name'] ? 'bad' : undefined}
                     value={fpName}
-                    onChange={(e) => setFpName(e.target.value)}
+                    onChange={(e) => {
+                      setFpName(e.target.value)
+                      if (badFields['fp-name']) setBadFields((b) => ({ ...b, 'fp-name': false }))
+                    }}
                     required
                   />
                 </label>
@@ -1090,8 +1421,12 @@ export default function BwcLandingRedesign() {
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
+                    className={badFields['fp-phone'] ? 'bad' : undefined}
                     value={fpPhone}
-                    onChange={(e) => setFpPhone(e.target.value)}
+                    onChange={(e) => {
+                      setFpPhone(e.target.value)
+                      if (badFields['fp-phone']) setBadFields((b) => ({ ...b, 'fp-phone': false }))
+                    }}
                     required
                   />
                 </label>
@@ -1102,8 +1437,12 @@ export default function BwcLandingRedesign() {
                     name="email"
                     type="email"
                     autoComplete="email"
+                    className={badFields['fp-email'] ? 'bad' : undefined}
                     value={fpEmail}
-                    onChange={(e) => setFpEmail(e.target.value)}
+                    onChange={(e) => {
+                      setFpEmail(e.target.value)
+                      if (badFields['fp-email']) setBadFields((b) => ({ ...b, 'fp-email': false }))
+                    }}
                     required
                   />
                 </label>
@@ -1122,57 +1461,196 @@ export default function BwcLandingRedesign() {
                 </label>
               </div>
 
-              <div>
-                <p className="kick" style={{ color: 'var(--ink)', margin: '8px 0 8px' }}>
-                  Free add-ons
-                </p>
-                {FREE_ADDONS.map((a) => {
-                  const q = addonQty[a.type] || 0
+              <div id="addons">
+                {ALL_ADDONS.map((a, idx) => {
+                  const list = addonEntries[a.type] || []
+                  const q = list.length
                   return (
-                    <div className={`addon${q > 0 ? ' on' : ''}`} key={a.type}>
-                      <div className="row1">
-                        <div>
-                          <b>{a.label}</b>
-                          <small>{a.desc}</small>
+                    <React.Fragment key={a.type}>
+                      {idx === 0 && (
+                        <p className="kick" style={{ color: 'var(--ink)', margin: '14px 0 8px' }}>
+                          Competitions · fee by age group
+                        </p>
+                      )}
+                      {idx === 3 && (
+                        <p className="kick" style={{ color: 'var(--ink)', margin: '14px 0 8px' }}>
+                          Free add-ons
+                        </p>
+                      )}
+                      <div className={`addon${a.paid ? ' paid' : ''}${q > 0 ? ' on' : ''}`}>
+                        <div className="row1">
+                          <div>
+                            <b>{a.label}</b>
+                            <small>{a.desc}</small>
+                          </div>
+                          <div className="qty">
+                            <button
+                              type="button"
+                              disabled={q === 0}
+                              aria-label={`Remove one from ${a.label}`}
+                              onClick={() => adjustAddon(a, -1)}
+                            >
+                              −
+                            </button>
+                            <output>{q}</output>
+                            <button
+                              type="button"
+                              disabled={q === a.max}
+                              aria-label={`Add one to ${a.label}`}
+                              onClick={() => adjustAddon(a, 1)}
+                            >
+                              +
+                            </button>
+                          </div>
                         </div>
-                        <div className="qty">
-                          <button
-                            type="button"
-                            disabled={q === 0}
-                            aria-label={`Remove one from ${a.label}`}
-                            onClick={() => adjustAddon(a.type, -1)}
-                          >
-                            −
-                          </button>
-                          <output>{q}</output>
-                          <button
-                            type="button"
-                            disabled={q === 10}
-                            aria-label={`Add one to ${a.label}`}
-                            onClick={() => adjustAddon(a.type, 1)}
-                          >
-                            +
-                          </button>
-                        </div>
+
+                        {q > 0 && (
+                          <div className="people">
+                            {list.map((entry, i) => {
+                              const base = `${a.type}-${i}`
+                              const fee = entryFee(a, entry)
+                              return (
+                                <div
+                                  className={`person${a.paid ? ' pd' : ''}${a.paid === 'dance' ? ' dn' : ''}`}
+                                  key={base}
+                                >
+                                  <span className="n">{i + 1}</span>
+                                  <input
+                                    data-f="name"
+                                    placeholder={a.paid === 'dance' ? 'Name / team name' : 'Full name'}
+                                    aria-label={`Entry ${i + 1} name`}
+                                    autoComplete="off"
+                                    className={badFields[`${base}-name`] ? 'bad' : undefined}
+                                    value={entry.name}
+                                    onChange={(e) => {
+                                      updateEntry(a.type, i, { name: e.target.value })
+                                      if (badFields[`${base}-name`]) {
+                                        setBadFields((b) => ({ ...b, [`${base}-name`]: false }))
+                                      }
+                                    }}
+                                  />
+                                  <input
+                                    data-f="age"
+                                    type="number"
+                                    min="3"
+                                    max="99"
+                                    inputMode="numeric"
+                                    placeholder={a.paid === 'dance' ? 'Age (oldest)' : 'Age'}
+                                    aria-label={`Entry ${i + 1} age`}
+                                    className={badFields[`${base}-age`] ? 'bad' : undefined}
+                                    value={entry.age}
+                                    onChange={(e) => {
+                                      updateEntry(a.type, i, { age: e.target.value })
+                                      if (badFields[`${base}-age`]) {
+                                        setBadFields((b) => ({ ...b, [`${base}-age`]: false }))
+                                      }
+                                    }}
+                                  />
+                                  <select
+                                    data-f="gender"
+                                    aria-label={`Entry ${i + 1} gender`}
+                                    className={badFields[`${base}-gender`] ? 'bad' : undefined}
+                                    value={entry.gender}
+                                    onChange={(e) => {
+                                      updateEntry(a.type, i, { gender: e.target.value })
+                                      if (badFields[`${base}-gender`]) {
+                                        setBadFields((b) => ({ ...b, [`${base}-gender`]: false }))
+                                      }
+                                    }}
+                                  >
+                                    {a.ladies ? (
+                                      <option value="Female">Female</option>
+                                    ) : (
+                                      <>
+                                        <option value="">Gender</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Other">Other</option>
+                                        {a.paid === 'dance' && <option value="Mixed">Mixed</option>}
+                                      </>
+                                    )}
+                                  </select>
+
+                                  {a.paid === 'dance' && (
+                                    <select
+                                      data-f="fmt"
+                                      aria-label="Format"
+                                      value={entry.format}
+                                      onChange={(e) =>
+                                        updateEntry(a.type, i, {
+                                          format: e.target.value as DanceFmt,
+                                        })
+                                      }
+                                    >
+                                      <option value="solo">Solo</option>
+                                      <option value="duet">Duet</option>
+                                      <option value="group">Group</option>
+                                    </select>
+                                  )}
+
+                                  {a.paid && (
+                                    <>
+                                      <select
+                                        data-f="cat"
+                                        aria-label="Age group"
+                                        className={badFields[`${base}-cat`] ? 'bad' : undefined}
+                                        value={entry.category}
+                                        onChange={(e) => {
+                                          updateEntry(a.type, i, {
+                                            category: e.target.value as AgeCatKey,
+                                          })
+                                          if (badFields[`${base}-cat`]) {
+                                            setBadFields((b) => ({ ...b, [`${base}-cat`]: false }))
+                                          }
+                                        }}
+                                      >
+                                        <option value="">Age group</option>
+                                        {AGE_CATS.map((c) => (
+                                          <option value={c.k} key={c.k}>
+                                            {c.t}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <span className={`fee-tag${fee !== null ? ' set' : ''}`}>
+                                        {fee === null ? 'Pick age group' : formatInr(fee)}
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
                       </div>
-                    </div>
+                    </React.Fragment>
                   )
                 })}
               </div>
 
               <div className="cart">
-                {totalSpots > 0 ? (
-                  <div>
-                    <b>
-                      {totalSpots} {totalSpots > 1 ? 'entries' : 'entry'} added
-                    </b>
-                    <br />
-                    {selectedAddons.map((a) => (
-                      <div key={a.type}>
-                        {a.label} × {addonQty[a.type]} · free
-                      </div>
-                    ))}
-                  </div>
+                {cartSummary.spots > 0 ? (
+                  <>
+                    <div>
+                      <b>
+                        {cartSummary.spots} {cartSummary.spots > 1 ? 'entries' : 'entry'} added
+                      </b>
+                      {cartSummary.lines.map((line) => (
+                        <div key={line.label}>
+                          {line.label} × {line.count}
+                          {line.paid ? ` · ${formatInr(line.sub)}` : ' · free'}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="tot">
+                      <small>Total entry fees</small>
+                      {formatInr(cartSummary.total)}
+                      {cartSummary.pending > 0 && (
+                        <small>
+                          {cartSummary.pending} age group{cartSummary.pending > 1 ? 's' : ''} to pick
+                        </small>
+                      )}
+                    </div>
+                  </>
                 ) : (
                   'No add-ons yet. Your pass still enters you in the Lucky Draw.'
                 )}
@@ -1192,19 +1670,15 @@ export default function BwcLandingRedesign() {
               >
                 {fpSubmitting ? (
                   <>
-                    <Loader2 size={18} className="animate-spin" /> Creating your pass…
+                    <Loader2 size={18} className="animate-spin" /> Processing…
                   </>
+                ) : cartSummary.total > 0 ? (
+                  `Pay ${formatInr(cartSummary.total)} & get my Family Pass`
                 ) : (
                   'Get my free Family Pass'
                 )}
               </button>
 
-              <p style={{ fontSize: 14, fontWeight: 700 }}>
-                Want to add paid competitions (Dance Off, Art, Open Mic) with Razorpay?{' '}
-                <Link href="/register/family-pass" style={{ textDecoration: 'underline', fontWeight: 800 }}>
-                  Open full Family Pass form →
-                </Link>
-              </p>
               <p style={{ fontSize: 14, fontWeight: 600 }}>
                 The park&apos;s own entry ticket applies as per park rules.
               </p>
