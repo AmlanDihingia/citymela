@@ -111,6 +111,15 @@ export default function BrahmaputraWinterCarnivalSection({
   // Conditional fields
   const [pSize, setPSize] = useState('')
   const [pArea, setPArea] = useState('')
+  const [pAddons, setPAddons] = useState<RegType[]>([])
+
+  const togglePassAddon = (eventType: RegType) => {
+    setPAddons((prev) =>
+      prev.includes(eventType)
+        ? prev.filter((item) => item !== eventType)
+        : [...prev, eventType]
+    )
+  }
 
   const [dName, setDName] = useState('')
   const [dFormat, setDFormat] = useState<DanceFormat>('Solo')
@@ -253,7 +262,7 @@ export default function BrahmaputraWinterCarnivalSection({
           { rootMargin: '0px 0px -8% 0px' }
         )
         els.forEach((e, i) => {
-          ;(e as HTMLElement).style.transitionDelay = (i % 3) * 0.06 + 's'
+          ; (e as HTMLElement).style.transitionDelay = (i % 3) * 0.06 + 's'
           io?.observe(e)
         })
       } else {
@@ -400,6 +409,9 @@ export default function BrahmaputraWinterCarnivalSection({
 
     if (regType === 'pass') {
       lines.push(`Family members: ${pSize.trim() || '-'}`, `Area: ${pArea.trim() || '-'}`)
+      if (pAddons.length > 0) {
+        lines.push(`Event add-ons: ${pAddons.map((t) => LABELS[t]).join(', ')}`)
+      }
       subjectTitle = `Family Pass: ${name}`
     }
     if (regType === 'dance') {
@@ -552,8 +564,8 @@ export default function BrahmaputraWinterCarnivalSection({
         regType === 'creator'
           ? cHandle.trim()
           : regType === 'photography'
-          ? photoHandle.trim()
-          : null,
+            ? photoHandle.trim()
+            : null,
       kitchen_type: `Brahmaputra Winter Carnival · ${LABELS[regType]}`,
       category: `BWC - ${LABELS[regType]}`,
       hero_dishes: lines.join(' | '),
@@ -684,12 +696,12 @@ export default function BrahmaputraWinterCarnivalSection({
           setDoneData((prev) =>
             prev
               ? {
-                  ...prev,
-                  payStatus: 'paid',
-                  paidId: simPayId,
-                  ticketId: verifyData.ticket_id,
-                  waHref: newWaHref,
-                }
+                ...prev,
+                payStatus: 'paid',
+                paidId: simPayId,
+                ticketId: verifyData.ticket_id,
+                waHref: newWaHref,
+              }
               : null
           )
         } else {
@@ -761,18 +773,18 @@ export default function BrahmaputraWinterCarnivalSection({
               setDoneData((prev) =>
                 prev
                   ? {
-                      ...prev,
-                      payStatus: 'paid',
-                      paidId: res.razorpay_payment_id,
-                      ticketId: verifyData.ticket_id,
-                      waHref: newWaHref,
-                    }
+                    ...prev,
+                    payStatus: 'paid',
+                    paidId: res.razorpay_payment_id,
+                    ticketId: verifyData.ticket_id,
+                    waHref: newWaHref,
+                  }
                   : null
               )
             } else {
               setFErr(
                 verifyData.error ||
-                  'Payment verification failed. Your registration has not been confirmed.'
+                'Payment verification failed. Your registration has not been confirmed.'
               )
               setDoneData((prev) =>
                 prev ? { ...prev, payStatus: 'idle' } : null
@@ -813,1092 +825,1092 @@ export default function BrahmaputraWinterCarnivalSection({
       style={{ overflowX: 'hidden' }}
     >
       {!standaloneFormType && (
-      <>
-      {/* Top Sub-bar */}
-      <div className="bar">
-        <div className="wrap">
-          <span className="brand">
-            <span className="badge">
-              <img src="/images/bwc-badge.png" alt="City Mela" />
-            </span>
-          </span>
-          <nav className="nav" aria-label="Sections">
-            <a href="#lineup" className={activeNav === '#lineup' ? 'on' : ''}>
-              Line-up
-            </a>
-            <a href="#compete" className={activeNav === '#compete' ? 'on' : ''}>
-              Compete
-            </a>
-            <a href="#draw" className={activeNav === '#draw' ? 'on' : ''}>
-              Lucky Draw
-            </a>
-            <a href="#stalls" className={activeNav === '#stalls' ? 'on' : ''}>
-              Stalls
-            </a>
-          </nav>
-          <a
-            className="navcta"
-            href="#register"
-            onClick={(e) => handlePick('pass', undefined, e)}
-          >
-            Register <span aria-hidden="true">→</span>
-          </a>
-        </div>
-        <div className="prog" aria-hidden="true">
-          <i style={{ width: `${scrollProg}%` }}></i>
-        </div>
-      </div>
-
-      {/* Hero */}
-      <header className="hero" ref={heroRef}>
-        <svg className="gam" width="100%" height="72" aria-hidden="true">
-          <defs>
-            <pattern id="gh" width="56" height="72" patternUnits="userSpaceOnUse">
-              {!reducedMotion && (
-                <animateTransform
-                  className="drift"
-                  attributeName="patternTransform"
-                  type="translate"
-                  from="0 0"
-                  to="56 0"
-                  dur="6s"
-                  repeatCount="indefinite"
-                />
-              )}
-              <path d="M28,22 L40,36 L28,50 L16,36Z" fill="#B8862B" />
-              <rect x="2" y="30" width="6" height="12" fill="#B8862B" />
-              <rect x="48" y="30" width="6" height="12" fill="#B8862B" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="72" fill="#FAF6EE" />
-          <rect width="100%" height="9" fill="#B8862B" />
-          <rect y="13" width="100%" height="3" fill="#B8862B" />
-          <rect width="100%" height="72" fill="url(#gh)" />
-          <rect y="57" width="100%" height="3" fill="#B8862B" />
-          <rect y="63" width="100%" height="9" fill="#B8862B" />
-        </svg>
-
-        <div className="wrap">
-          <div className="kicker">
-            <span className="label">City Mela presents</span>
-          </div>
-          <h1>
-            <span>Brahmaputra</span>
-            <span className="w">Winter</span>
-            <span className="w">Carnival</span>
-          </h1>
-          <p className="hdate">
-            <span className="nw">28 December 2026 –</span>{' '}
-            <span className="nw">3 January 2027</span>
-          </p>
-          <p className="tagline voice">
-            Seven days to say goodbye to 2026 and welcome 2027.
-          </p>
-          <div className="cd" id="cd" aria-live="polite">
-            {cdState.ended ? (
-              <span className="cdl">Thank you, Guwahati. See you next winter.</span>
-            ) : (
-              <>
-                <span className="cdl" id="cdl">
-                  {cdState.started ? 'Happening now · ends in' : 'Starts in'}
+        <>
+          {/* Top Sub-bar */}
+          <div className="bar">
+            <div className="wrap">
+              <span className="brand">
+                <span className="badge">
+                  <img src="/images/bwc-badge.png" alt="City Mela" />
                 </span>
-                <div className="cdg">
-                  <div>
-                    <b id="cd-d">{cdState.d}</b>
-                    <span>days</span>
-                  </div>
-                  <div>
-                    <b id="cd-h">{cdState.h}</b>
-                    <span>hours</span>
-                  </div>
-                  <div>
-                    <b id="cd-m">{cdState.m}</b>
-                    <span>min</span>
-                  </div>
-                  <div>
-                    <b id="cd-s">{cdState.s}</b>
-                    <span>sec</span>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-          <hr className="rule" />
-          <div className="when">
-            <div>
-              <p className="place">
-                Sati Radhika Shanti Udyan, Uzan Bazar Riverfront, Guwahati
-              </p>
-            </div>
-            <div className="cta">
+              </span>
+              <nav className="nav" aria-label="Sections">
+                <a href="#lineup" className={activeNav === '#lineup' ? 'on' : ''}>
+                  Line-up
+                </a>
+                <a href="#compete" className={activeNav === '#compete' ? 'on' : ''}>
+                  Compete
+                </a>
+                <a href="#draw" className={activeNav === '#draw' ? 'on' : ''}>
+                  Lucky Draw
+                </a>
+                <a href="#stalls" className={activeNav === '#stalls' ? 'on' : ''}>
+                  Stalls
+                </a>
+              </nav>
               <a
-                className="btn btn-solid"
+                className="navcta"
                 href="#register"
                 onClick={(e) => handlePick('pass', undefined, e)}
               >
-                Get your free Family Pass
-              </a>
-              <a className="btn btn-ghost" href="#compete">
-                Enter a competition
-              </a>
-              <a
-                className="btn btn-ghost"
-                href="#register"
-                onClick={(e) => handlePick('stall', undefined, e)}
-              >
-                Book a stall
+                Register <span aria-hidden="true">→</span>
               </a>
             </div>
-          </div>
-        </div>
-
-        <div className="stats">
-          <div className="wrap">
-            <div>
-              <b data-count="7">7</b>
-              <span>days by the river</span>
-            </div>
-            <div>
-              <b data-count="6">6</b>
-              <span>competitions, cash prizes</span>
-            </div>
-            <div>
-              <b>Free</b>
-              <span>Family Pass + daily Lucky Draw</span>
-            </div>
-            <div>
-              <b data-count="8000" data-suffix="+">
-                8,000+
-              </b>
-              <span>came to Little Guwahati Festival</span>
+            <div className="prog" aria-hidden="true">
+              <i style={{ width: `${scrollProg}%` }}></i>
             </div>
           </div>
-        </div>
-      </header>
 
-      {/* Mobile Floating CTA */}
-      <a
-        className={`fcta${fctaHidden || modalOpen ? ' hide' : ''}`}
-        id="fcta"
-        href="#register"
-        onClick={(e) => handlePick('pass', undefined, e)}
-      >
-        Get your free Family Pass <span aria-hidden="true">→</span>
-      </a>
+          {/* Hero */}
+          <header className="hero" ref={heroRef}>
+            <svg className="gam" width="100%" height="72" aria-hidden="true">
+              <defs>
+                <pattern id="gh" width="56" height="72" patternUnits="userSpaceOnUse">
+                  {!reducedMotion && (
+                    <animateTransform
+                      className="drift"
+                      attributeName="patternTransform"
+                      type="translate"
+                      from="0 0"
+                      to="56 0"
+                      dur="6s"
+                      repeatCount="indefinite"
+                    />
+                  )}
+                  <path d="M28,22 L40,36 L28,50 L16,36Z" fill="#B8862B" />
+                  <rect x="2" y="30" width="6" height="12" fill="#B8862B" />
+                  <rect x="48" y="30" width="6" height="12" fill="#B8862B" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="72" fill="#FAF6EE" />
+              <rect width="100%" height="9" fill="#B8862B" />
+              <rect y="13" width="100%" height="3" fill="#B8862B" />
+              <rect width="100%" height="72" fill="url(#gh)" />
+              <rect y="57" width="100%" height="3" fill="#B8862B" />
+              <rect y="63" width="100%" height="9" fill="#B8862B" />
+            </svg>
 
-      {/* Place for everyone */}
-      <section className="sec alt" aria-labelledby="you-h">
-        <div className="wrap">
-          <div className="sec-head">
-            <span className="label">A carnival for everyone</span>
-            <h2 id="you-h">
-              There’s a place <span className="m">for you here.</span>
-            </h2>
-            <p className="voice">
-              Whoever you are, whatever you do, come and be part of it.
-            </p>
-          </div>
-          <div className="grid4 you g3">
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('pass', undefined, e)}
-            >
-              <span className="who">Families</span>
-              <b>Free Family Pass + lucky draw</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('dance', undefined, e)}
-            >
-              <span className="who">Kids &amp; dancers</span>
-              <b>Dance: solo, duet and group</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('band', undefined, e)}
-            >
-              <span className="who">Musicians</span>
-              <b>Battle of the Bands</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('art', undefined, e)}
-            >
-              <span className="who">Artists</span>
-              <b>Art Competition</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('mic', undefined, e)}
-            >
-              <span className="who">Singers, poets, comics</span>
-              <b>Open Mic, every day</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('fashion', undefined, e)}
-            >
-              <span className="who">Designers &amp; labels</span>
-              <b>Fashion Show</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('creator', undefined, e)}
-            >
-              <span className="who">Creators</span>
-              <b>Creator Challenge</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('panja', undefined, e)}
-            >
-              <span className="who">Arm wrestling</span>
-              <b>Panja Championship</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('photography', undefined, e)}
-            >
-              <span className="who">Photographers</span>
-              <b>Sunset Photography</b>
-            </a>
-            <a
-              className="card link"
-              href="#register"
-              onClick={(e) => handlePick('stall', undefined, e)}
-            >
-              <span className="who">Home businesses</span>
-              <b>Stalls by the river</b>
-            </a>
-            <a
-              className="card link hot"
-              href="#register"
-              onClick={(e) => handlePick('brand', undefined, e)}
-            >
-              <span className="who">Brands</span>
-              <b>Partner with us</b>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Seven days line-up */}
-      <section className="sec" id="lineup" aria-labelledby="nights-h">
-        <div className="wrap">
-          <div className="sec-head">
-            <span className="label">Seven days</span>
-            <h2 id="nights-h">
-              One big thing <span className="m">every day.</span>
-            </h2>
-          </div>
-          <div className="nights">
-            {NIGHTS.map((n, i) => (
-              <div className={`night${n.big ? ' big' : ''}`} key={n.date}>
-                <b>{n.date}</b>
-                <span className="t">{n.title}</span>
-                <span className="s">
-                  {n.day}
-                  {nightInLabels[i] && <span className="in">{nightInLabels[i]}</span>}
-                </span>
+            <div className="wrap">
+              <div className="kicker">
+                <span className="label">City Mela presents</span>
               </div>
-            ))}
-          </div>
-          <p className="every">
-            <b>Every day:</b> the market, food lanes, sunset sessions on stage by
-            the Brahmaputra and Open Mic.
-          </p>
-        </div>
-      </section>
-
-      {/* Competitions */}
-      <section className="sec alt" id="compete" aria-labelledby="comp-h">
-        <div className="wrap">
-          <div className="sec-head">
-            <span className="label">Competitions · entries open</span>
-            <h2 id="comp-h">
-              Compete. <span className="m">Win cash prizes.</span>
-            </h2>
-            <p className="voice">
-              Eight competitions with cash prizes. Winners perform or are honoured at
-              Champions Night on 3 January.
-            </p>
-          </div>
-          <div className="comps">
-            <article className="card comp">
-              <div className="ch">
-                <h3>Dance</h3>
-                <span className="date">29 Dec</span>
+              <h1>
+                <span>Brahmaputra</span>
+                <span className="w">Winter</span>
+                <span className="w">Carnival</span>
+              </h1>
+              <p className="hdate">
+                <span className="nw">28 December 2026 –</span>{' '}
+                <span className="nw">3 January 2027</span>
+              </p>
+              <p className="tagline voice">
+                Seven days to say goodbye to 2026 and welcome 2027.
+              </p>
+              <div className="cd" id="cd" aria-live="polite">
+                {cdState.ended ? (
+                  <span className="cdl">Thank you, Guwahati. See you next winter.</span>
+                ) : (
+                  <>
+                    <span className="cdl" id="cdl">
+                      {cdState.started ? 'Happening now · ends in' : 'Starts in'}
+                    </span>
+                    <div className="cdg">
+                      <div>
+                        <b id="cd-d">{cdState.d}</b>
+                        <span>days</span>
+                      </div>
+                      <div>
+                        <b id="cd-h">{cdState.h}</b>
+                        <span>hours</span>
+                      </div>
+                      <div>
+                        <b id="cd-m">{cdState.m}</b>
+                        <span>min</span>
+                      </div>
+                      <div>
+                        <b id="cd-s">{cdState.s}</b>
+                        <span>sec</span>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
-              <p>Any style. Solo, duet or group.</p>
-              <div className="cats">
-                <span className="tag">Kids · under 10</span>
-                <span className="tag">Junior · 10 to 17</span>
-                <span className="tag">Senior · 18 and above</span>
-              </div>
-              <p className="note">
-                Groups compete in the category of their oldest member.
-              </p>
-              <table className="prz fees">
-                <thead>
-                  <tr>
-                    <th>Entry fee</th>
-                    <th>Solo</th>
-                    <th>Duet</th>
-                    <th>Group</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th>Kids</th>
-                    <td>₹99</td>
-                    <td>₹129</td>
-                    <td>₹149</td>
-                  </tr>
-                  <tr>
-                    <th>Junior</th>
-                    <td>₹149</td>
-                    <td>₹179</td>
-                    <td>₹199</td>
-                  </tr>
-                  <tr>
-                    <th>Senior</th>
-                    <td>₹199</td>
-                    <td>₹229</td>
-                    <td>₹249</td>
-                  </tr>
-                </tbody>
-              </table>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('dance', undefined, e)}
-              >
-                Register for Dance
-              </a>
-            </article>
-
-            <article className="card comp">
-              <div className="ch">
-                <h3>Battle of the Bands</h3>
-                <span className="date">30 Dec</span>
-              </div>
-              <p>
-                College and independent bands. The winner plays Champions Night.
-              </p>
-              <div className="cats">
-                <span className="tag">3-piece</span>
-                <span className="tag">4-piece</span>
-                <span className="tag">5-piece</span>
-              </div>
-              <p className="note">
-                <b>Only 10 bands.</b> Shortlisted from the music you send.
-              </p>
-              <p className="fee">
-                <span>Entry fee</span> ₹1,500 per band
-              </p>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('band', undefined, e)}
-              >
-                Register your band
-              </a>
-            </article>
-
-            <article className="card comp">
-              <div className="ch">
-                <h3>Art Competition</h3>
-                <span className="date">28 Dec</span>
-              </div>
-              <p>Paint or draw live, by the river, on opening day.</p>
-              <p className="fee">
-                <span>Entry fee</span> Kids ₹99 · Junior ₹149 · Senior ₹199
-              </p>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('art', undefined, e)}
-              >
-                Register for Art
-              </a>
-            </article>
-
-            <article className="card comp">
-              <div className="ch">
-                <h3>Open Mic</h3>
-                <span className="date">Every day</span>
-              </div>
-              <p>
-                Singing, poetry, stand-up or storytelling. Pick your day from 28
-                December to 3 January. The top 2 from each day perform in the final
-                on 3 January.
-              </p>
-              <p className="fee">
-                <span>Entry fee</span> Kids ₹99 · Junior ₹149 · Senior ₹199
-              </p>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('mic', undefined, e)}
-              >
-                Register for Open Mic
-              </a>
-            </article>
-
-            <article className="card comp hot">
-              <div className="ch">
-                <h3>Fashion Show</h3>
-                <span className="date">2 Jan</span>
-              </div>
-              <p>
-                For designers and brands. Show your collection on the runway by
-                the river. Designer labels, handloom, streetwear and kidswear
-                welcome.
-              </p>
-              <p className="note">
-                <b>Only 10 designers or brands.</b> Selected from the work you send.
-              </p>
-              <p className="fee">
-                <span>Entry fee</span> ₹1,500 per label
-              </p>
-              <a
-                className="btn btn-solid sm"
-                href="#register"
-                onClick={(e) => handlePick('fashion', undefined, e)}
-              >
-                Register your label
-              </a>
-            </article>
-
-            <article className="card comp dark">
-              <div className="ch">
-                <h3>City Mela Creator Challenge</h3>
-                <span className="date">All 7 days</span>
-              </div>
-              <p>
-                Come to the carnival, make a reel and post it as a collab with{' '}
-                <b>@citymelacelebrations</b> by 2 January. The best reels win cash
-                prizes.
-              </p>
-              <p className="note">Open to every creator, any follower count.</p>
-              <p className="fee">
-                <span>Entry fee</span> Free
-              </p>
-              <a
-                className="btn btn-solid sm"
-                href="#register"
-                onClick={(e) => handlePick('creator', undefined, e)}
-              >
-                Join the challenge
-              </a>
-            </article>
-
-            <article className="card comp">
-              <div className="ch">
-                <h3>Brahmaputra Panja Championship</h3>
-                <span className="date">Free entry</span>
-              </div>
-              <p>
-                Arm-wrestling showdown by the river. Open to all challengers.
-              </p>
-              <p className="fee">
-                <span>Entry fee</span> Free
-              </p>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('panja', undefined, e)}
-              >
-                Register for Panja
-              </a>
-            </article>
-
-            <article className="card comp">
-              <div className="ch">
-                <h3>Brahmaputra Sunset Photography</h3>
-                <span className="date">All 7 days</span>
-              </div>
-              <p>
-                Capture the golden hour over the Brahmaputra at the carnival.
-              </p>
-              <p className="fee">
-                <span>Entry fee</span> Free
-              </p>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('photography', undefined, e)}
-              >
-                Register for Photography
-              </a>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Lucky Draw */}
-      <section className="sec river" id="draw" aria-labelledby="draw-h">
-        <div className="wrap">
-          <div className="sec-head">
-            <span className="label">Free to enter</span>
-            <h2 id="draw-h">
-              The Great Brahmaputra <span className="m">Lucky Draw</span>
-            </h2>
-            <p className="voice">
-              Get your free Family Pass. Come every day. Win.
-            </p>
-          </div>
-          <div className="steps" aria-label="How the Family Pass works">
-            <div className="step">
-              <span className="n">1</span>
-              <b>Register free</b>
-              <p>One pass for the whole family.</p>
-            </div>
-            <div className="step">
-              <span className="n">2</span>
-              <b>Get your QR code</b>
-              <p>Show it at the Lucky Draw desk.</p>
-            </div>
-            <div className="step">
-              <span className="n">3</span>
-              <b>Come every day</b>
-              <p>Each visit is one more entry.</p>
-            </div>
-            <div className="step">
-              <span className="n">4</span>
-              <b>Win</b>
-              <p>Prizes drawn every day, the mega prize on 3 January.</p>
-            </div>
-          </div>
-          <p className="fine">
-            Prizes revealed soon. The Family Pass is free; the park entry ticket
-            applies as per park rules.
-          </p>
-        </div>
-      </section>
-
-      {/* Stalls */}
-      <section className="sec" id="stalls" aria-labelledby="st-h">
-        <div className="wrap">
-          <div className="sec-head">
-            <span className="label">Stalls</span>
-            <h2 id="st-h">
-              Take a stall <span className="m">by the river.</span>
-            </h2>
-            <p className="voice">Seven days of the city’s biggest crowds.</p>
-          </div>
-          <div className="chiprow">
-            <span className="tag">Food</span>
-            <span className="tag">Handloom</span>
-            <span className="tag">Fashion</span>
-            <span className="tag">Crafts</span>
-            <span className="tag">Home bakers</span>
-            <span className="tag">Gifts</span>
-            <span className="tag">Brands</span>
-          </div>
-          <p className="stfrom">
-            Starts from <b>₹2,145 a day</b>*
-          </p>
-          <div className="comps st3">
-            <article className="card comp">
-              <div className="ch">
-                <h3>5×10 ft compact stall</h3>
-                <span className="date">₹2,145/day</span>
-              </div>
-              <p>
-                For home businesses, home bakers, handmade jewellery, first-timers
-                and college students. Share it with a friend.
-              </p>
-              <p className="fee">
-                <span>7 days</span> ₹15,000 + GST
-              </p>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('stall', '5×10 ft', e)}
-              >
-                Book a 5×10 stall
-              </a>
-            </article>
-
-            <article className="card comp">
-              <div className="ch">
-                <h3>10×10 ft brand stall</h3>
-                <span className="date">₹3,575/day</span>
-              </div>
-              <p>For brands and established businesses.</p>
-              <p className="fee">
-                <span>7 days</span> ₹25,000 + GST
-              </p>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('stall', '10×10 ft', e)}
-              >
-                Book a 10×10 stall
-              </a>
-            </article>
-
-            <article className="card comp">
-              <div className="ch">
-                <h3>Brand activation</h3>
-                <span className="date">₹5,000/day</span>
-              </div>
-              <p>
-                A 10×10 ft stall, and the only brand in your category at the
-                market.
-              </p>
-              <p className="fee">
-                <span>7 days</span> ₹35,000 + GST
-              </p>
-              <a
-                className="btn btn-ghost sm"
-                href="#register"
-                onClick={(e) => handlePick('stall', 'Brand activation', e)}
-              >
-                Book an activation
-              </a>
-            </article>
-          </div>
-          <div className="stinfo">
-            <p>
-              <b>Every stall gets</b> a table, 2 chairs, a light, a plug point, a
-              name board, a listing on our website and night security.
-            </p>
-            <p>
-              <b>Fewer days?</b> Book a minimum of 3 consecutive days: 5×10 ₹2,200 ·
-              10×10 ₹4,150 · Brand activation ₹6,000 a day.
-            </p>
-            <p>
-              <b>Payment:</b> full payment confirms your stall, or 50% to block it
-              and the balance by 15 December.
-            </p>
-            <p>
-              <b>Food stalls:</b> no LPG, no high-smoke or strong-smell items, and
-              every food stall brings its own garbage bags and bins.
-            </p>
-          </div>
-          <p className="every">
-            <b>Book by 10 December.</b> Rates go up by ₹300 a day after that.
-            Stalls are allotted first come, first served. *Per-day rate when
-            booked for all 7 days.
-          </p>
-        </div>
-      </section>
-
-      {/* Register Section */}
-      <section
-        className="sec reg alt"
-        id="register"
-        ref={regRef}
-        aria-labelledby="reg-h"
-      >
-        <div className="wrap">
-          <div className="intro">
-            <span className="label">Register</span>
-            <h2 id="reg-h">Be part of it</h2>
-            <p className="voice">
-              One form for everything: Family Pass, competitions, the fashion
-              show, stalls and brands.
-            </p>
-            <p>
-              Your details go to the City Mela team on WhatsApp. We’ll email your
-              confirmation with the details, rules and dates.
-            </p>
-          </div>
-
-          <div
-            className="card"
-            style={{
-              padding: "30px",
-              background: "var(--paper)",
-              border: "2px solid var(--ink)",
-              borderRadius: "12px",
-              boxShadow: "0 24px 60px rgba(26, 26, 26, 0.08)",
-              gap: "20px",
-            }}
-          >
-            <div className="field">
-              <span
-                style={{
-                  fontSize: "13px",
-                  fontWeight: 600,
-                  letterSpacing: "0.2em",
-                  textTransform: "uppercase",
-                  color: "var(--maroon)",
-                }}
-              >
-                Choose a registration form
-              </span>
-              <div className="chips" style={{ marginTop: "12px" }}>
-                {(Object.keys(LABELS) as RegType[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className="btn btn-ghost sm"
-                    style={{ marginTop: 0, textTransform: "none", letterSpacing: "0.01em" }}
-                    onClick={() => handlePick(t)}
+              <hr className="rule" />
+              <div className="when">
+                <div>
+                  <p className="place">
+                    Sati Radhika Shanti Udyan, Uzan Bazar Riverfront, Guwahati
+                  </p>
+                </div>
+                <div className="cta">
+                  <a
+                    className="btn btn-solid"
+                    href="#register"
+                    onClick={(e) => handlePick('pass', undefined, e)}
                   >
-                    {t === "art"
-                      ? "Art Competition"
-                      : t === "band"
-                      ? "Battle of the Bands"
-                      : t === "dance"
-                      ? "Dance Competition"
-                      : t === "fashion"
-                      ? "Fashion Show"
-                      : t === "creator"
-                      ? "Creator Challenge"
-                      : t === "panja"
-                      ? "Panja Championship"
-                      : t === "photography"
-                      ? "Sunset Photography"
-                      : t === "stall"
-                      ? "Book a Stall"
-                      : LABELS[t]}
-                  </button>
+                    Get your free Family Pass
+                  </a>
+                  <a className="btn btn-ghost" href="#compete">
+                    Enter a competition
+                  </a>
+                  <a
+                    className="btn btn-ghost"
+                    href="#register"
+                    onClick={(e) => handlePick('stall', undefined, e)}
+                  >
+                    Book a stall
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="stats">
+              <div className="wrap">
+                <div>
+                  <b data-count="7">7</b>
+                  <span>days by the river</span>
+                </div>
+                <div>
+                  <b data-count="6">6</b>
+                  <span>competitions, cash prizes</span>
+                </div>
+                <div>
+                  <b>Free</b>
+                  <span>Family Pass + daily Lucky Draw</span>
+                </div>
+                <div>
+                  <b data-count="8000" data-suffix="+">
+                    8,000+
+                  </b>
+                  <span>came to Little Guwahati Festival</span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Mobile Floating CTA */}
+          <a
+            className={`fcta${fctaHidden || modalOpen ? ' hide' : ''}`}
+            id="fcta"
+            href="#register"
+            onClick={(e) => handlePick('pass', undefined, e)}
+          >
+            Get your free Family Pass <span aria-hidden="true">→</span>
+          </a>
+
+          {/* Place for everyone */}
+          <section className="sec alt" aria-labelledby="you-h">
+            <div className="wrap">
+              <div className="sec-head">
+                <span className="label">A carnival for everyone</span>
+                <h2 id="you-h">
+                  There’s a place <span className="m">for you here.</span>
+                </h2>
+                <p className="voice">
+                  Whoever you are, whatever you do, come and be part of it.
+                </p>
+              </div>
+              <div className="grid4 you g3">
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('pass', undefined, e)}
+                >
+                  <span className="who">Families</span>
+                  <b>Free Family Pass + lucky draw</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('dance', undefined, e)}
+                >
+                  <span className="who">Kids &amp; dancers</span>
+                  <b>Dance: solo, duet and group</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('band', undefined, e)}
+                >
+                  <span className="who">Musicians</span>
+                  <b>Battle of the Bands</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('art', undefined, e)}
+                >
+                  <span className="who">Artists</span>
+                  <b>Art Competition</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('mic', undefined, e)}
+                >
+                  <span className="who">Singers, poets, comics</span>
+                  <b>Open Mic, every day</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('fashion', undefined, e)}
+                >
+                  <span className="who">Designers &amp; labels</span>
+                  <b>Fashion Show</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('creator', undefined, e)}
+                >
+                  <span className="who">Creators</span>
+                  <b>Creator Challenge</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('panja', undefined, e)}
+                >
+                  <span className="who">Arm wrestling</span>
+                  <b>Panja Championship</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('photography', undefined, e)}
+                >
+                  <span className="who">Photographers</span>
+                  <b>Sunset Photography</b>
+                </a>
+                <a
+                  className="card link"
+                  href="#register"
+                  onClick={(e) => handlePick('stall', undefined, e)}
+                >
+                  <span className="who">Home businesses</span>
+                  <b>Stalls by the river</b>
+                </a>
+                <a
+                  className="card link hot"
+                  href="#register"
+                  onClick={(e) => handlePick('brand', undefined, e)}
+                >
+                  <span className="who">Brands</span>
+                  <b>Partner with us</b>
+                </a>
+              </div>
+            </div>
+          </section>
+
+          {/* Seven days line-up */}
+          <section className="sec" id="lineup" aria-labelledby="nights-h">
+            <div className="wrap">
+              <div className="sec-head">
+                <span className="label">Seven days</span>
+                <h2 id="nights-h">
+                  One big thing <span className="m">every day.</span>
+                </h2>
+              </div>
+              <div className="nights">
+                {NIGHTS.map((n, i) => (
+                  <div className={`night${n.big ? ' big' : ''}`} key={n.date}>
+                    <b>{n.date}</b>
+                    <span className="t">{n.title}</span>
+                    <span className="s">
+                      {n.day}
+                      {nightInLabels[i] && <span className="in">{nightInLabels[i]}</span>}
+                    </span>
+                  </div>
                 ))}
               </div>
+              <p className="every">
+                <b>Every day:</b> the market, food lanes, sunset sessions on stage by
+                the Brahmaputra and Open Mic.
+              </p>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", paddingTop: "6px" }}>
-              <button
-                type="button"
-                className="btn btn-solid"
-                onClick={() => handlePick("pass")}
+          </section>
+
+          {/* Competitions */}
+          <section className="sec alt" id="compete" aria-labelledby="comp-h">
+            <div className="wrap">
+              <div className="sec-head">
+                <span className="label">Competitions · entries open</span>
+                <h2 id="comp-h">
+                  Compete. <span className="m">Win cash prizes.</span>
+                </h2>
+                <p className="voice">
+                  Eight competitions with cash prizes. Winners perform or are honoured at
+                  Champions Night on 3 January.
+                </p>
+              </div>
+              <div className="comps">
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>Dance</h3>
+                    <span className="date">29 Dec</span>
+                  </div>
+                  <p>Any style. Solo, duet or group.</p>
+                  <div className="cats">
+                    <span className="tag">Kids · under 10</span>
+                    <span className="tag">Junior · 10 to 17</span>
+                    <span className="tag">Senior · 18 and above</span>
+                  </div>
+                  <p className="note">
+                    Groups compete in the category of their oldest member.
+                  </p>
+                  <table className="prz fees">
+                    <thead>
+                      <tr>
+                        <th>Entry fee</th>
+                        <th>Solo</th>
+                        <th>Duet</th>
+                        <th>Group</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th>Kids</th>
+                        <td>₹99</td>
+                        <td>₹129</td>
+                        <td>₹149</td>
+                      </tr>
+                      <tr>
+                        <th>Junior</th>
+                        <td>₹149</td>
+                        <td>₹179</td>
+                        <td>₹199</td>
+                      </tr>
+                      <tr>
+                        <th>Senior</th>
+                        <td>₹199</td>
+                        <td>₹229</td>
+                        <td>₹249</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('dance', undefined, e)}
+                  >
+                    Register for Dance
+                  </a>
+                </article>
+
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>Battle of the Bands</h3>
+                    <span className="date">30 Dec</span>
+                  </div>
+                  <p>
+                    College and independent bands. The winner plays Champions Night.
+                  </p>
+                  <div className="cats">
+                    <span className="tag">3-piece</span>
+                    <span className="tag">4-piece</span>
+                    <span className="tag">5-piece</span>
+                  </div>
+                  <p className="note">
+                    <b>Only 10 bands.</b> Shortlisted from the music you send.
+                  </p>
+                  <p className="fee">
+                    <span>Entry fee</span> ₹1,500 per band
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('band', undefined, e)}
+                  >
+                    Register your band
+                  </a>
+                </article>
+
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>Art Competition</h3>
+                    <span className="date">28 Dec</span>
+                  </div>
+                  <p>Paint or draw live, by the river, on opening day.</p>
+                  <p className="fee">
+                    <span>Entry fee</span> Kids ₹99 · Junior ₹149 · Senior ₹199
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('art', undefined, e)}
+                  >
+                    Register for Art
+                  </a>
+                </article>
+
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>Open Mic</h3>
+                    <span className="date">Every day</span>
+                  </div>
+                  <p>
+                    Singing, poetry, stand-up or storytelling. Pick your day from 28
+                    December to 3 January. The top 2 from each day perform in the final
+                    on 3 January.
+                  </p>
+                  <p className="fee">
+                    <span>Entry fee</span> Kids ₹99 · Junior ₹149 · Senior ₹199
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('mic', undefined, e)}
+                  >
+                    Register for Open Mic
+                  </a>
+                </article>
+
+                <article className="card comp hot">
+                  <div className="ch">
+                    <h3>Fashion Show</h3>
+                    <span className="date">2 Jan</span>
+                  </div>
+                  <p>
+                    For designers and brands. Show your collection on the runway by
+                    the river. Designer labels, handloom, streetwear and kidswear
+                    welcome.
+                  </p>
+                  <p className="note">
+                    <b>Only 10 designers or brands.</b> Selected from the work you send.
+                  </p>
+                  <p className="fee">
+                    <span>Entry fee</span> ₹1,500 per label
+                  </p>
+                  <a
+                    className="btn btn-solid sm"
+                    href="#register"
+                    onClick={(e) => handlePick('fashion', undefined, e)}
+                  >
+                    Register your label
+                  </a>
+                </article>
+
+                <article className="card comp dark">
+                  <div className="ch">
+                    <h3>City Mela Creator Challenge</h3>
+                    <span className="date">All 7 days</span>
+                  </div>
+                  <p>
+                    Come to the carnival, make a reel and post it as a collab with{' '}
+                    <b>@citymelacelebrations</b> by 2 January. The best reels win cash
+                    prizes.
+                  </p>
+                  <p className="note">Open to every creator, any follower count.</p>
+                  <p className="fee">
+                    <span>Entry fee</span> Free
+                  </p>
+                  <a
+                    className="btn btn-solid sm"
+                    href="#register"
+                    onClick={(e) => handlePick('creator', undefined, e)}
+                  >
+                    Join the challenge
+                  </a>
+                </article>
+
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>Brahmaputra Panja Championship</h3>
+                    <span className="date">Free entry</span>
+                  </div>
+                  <p>
+                    Arm-wrestling showdown by the river. Open to all challengers.
+                  </p>
+                  <p className="fee">
+                    <span>Entry fee</span> Free
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('panja', undefined, e)}
+                  >
+                    Register for Panja
+                  </a>
+                </article>
+
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>Brahmaputra Sunset Photography</h3>
+                    <span className="date">All 7 days</span>
+                  </div>
+                  <p>
+                    Capture the golden hour over the Brahmaputra at the carnival.
+                  </p>
+                  <p className="fee">
+                    <span>Entry fee</span> Free
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('photography', undefined, e)}
+                  >
+                    Register for Photography
+                  </a>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          {/* Lucky Draw */}
+          <section className="sec river" id="draw" aria-labelledby="draw-h">
+            <div className="wrap">
+              <div className="sec-head">
+                <span className="label">Free to enter</span>
+                <h2 id="draw-h">
+                  The Great Brahmaputra <span className="m">Lucky Draw</span>
+                </h2>
+                <p className="voice">
+                  Get your free Family Pass. Come every day. Win.
+                </p>
+              </div>
+              <div className="steps" aria-label="How the Family Pass works">
+                <div className="step">
+                  <span className="n">1</span>
+                  <b>Register free</b>
+                  <p>One pass for the whole family.</p>
+                </div>
+                <div className="step">
+                  <span className="n">2</span>
+                  <b>Get your QR code</b>
+                  <p>Show it at the Lucky Draw desk.</p>
+                </div>
+                <div className="step">
+                  <span className="n">3</span>
+                  <b>Come every day</b>
+                  <p>Each visit is one more entry.</p>
+                </div>
+                <div className="step">
+                  <span className="n">4</span>
+                  <b>Win</b>
+                  <p>Prizes drawn every day, the mega prize on 3 January.</p>
+                </div>
+              </div>
+              <p className="fine">
+                Prizes revealed soon. The Family Pass is free; the park entry ticket
+                applies as per park rules.
+              </p>
+            </div>
+          </section>
+
+          {/* Stalls */}
+          <section className="sec" id="stalls" aria-labelledby="st-h">
+            <div className="wrap">
+              <div className="sec-head">
+                <span className="label">Stalls</span>
+                <h2 id="st-h">
+                  Take a stall <span className="m">by the river.</span>
+                </h2>
+                <p className="voice">Seven days of the city’s biggest crowds.</p>
+              </div>
+              <div className="chiprow">
+                <span className="tag">Food</span>
+                <span className="tag">Handloom</span>
+                <span className="tag">Fashion</span>
+                <span className="tag">Crafts</span>
+                <span className="tag">Home bakers</span>
+                <span className="tag">Gifts</span>
+                <span className="tag">Brands</span>
+              </div>
+              <p className="stfrom">
+                Starts from <b>₹2,145 a day</b>*
+              </p>
+              <div className="comps st3">
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>5×10 ft compact stall</h3>
+                    <span className="date">₹2,145/day</span>
+                  </div>
+                  <p>
+                    For home businesses, home bakers, handmade jewellery, first-timers
+                    and college students. Share it with a friend.
+                  </p>
+                  <p className="fee">
+                    <span>7 days</span> ₹15,000 + GST
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('stall', '5×10 ft', e)}
+                  >
+                    Book a 5×10 stall
+                  </a>
+                </article>
+
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>10×10 ft brand stall</h3>
+                    <span className="date">₹3,575/day</span>
+                  </div>
+                  <p>For brands and established businesses.</p>
+                  <p className="fee">
+                    <span>7 days</span> ₹25,000 + GST
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('stall', '10×10 ft', e)}
+                  >
+                    Book a 10×10 stall
+                  </a>
+                </article>
+
+                <article className="card comp">
+                  <div className="ch">
+                    <h3>Brand activation</h3>
+                    <span className="date">₹5,000/day</span>
+                  </div>
+                  <p>
+                    A 10×10 ft stall, and the only brand in your category at the
+                    market.
+                  </p>
+                  <p className="fee">
+                    <span>7 days</span> ₹35,000 + GST
+                  </p>
+                  <a
+                    className="btn btn-ghost sm"
+                    href="#register"
+                    onClick={(e) => handlePick('stall', 'Brand activation', e)}
+                  >
+                    Book an activation
+                  </a>
+                </article>
+              </div>
+              <div className="stinfo">
+                <p>
+                  <b>Every stall gets</b> a table, 2 chairs, a light, a plug point, a
+                  name board, a listing on our website and night security.
+                </p>
+                <p>
+                  <b>Fewer days?</b> Book a minimum of 3 consecutive days: 5×10 ₹2,200 ·
+                  10×10 ₹4,150 · Brand activation ₹6,000 a day.
+                </p>
+                <p>
+                  <b>Payment:</b> full payment confirms your stall, or 50% to block it
+                  and the balance by 15 December.
+                </p>
+                <p>
+                  <b>Food stalls:</b> no LPG, no high-smoke or strong-smell items, and
+                  every food stall brings its own garbage bags and bins.
+                </p>
+              </div>
+              <p className="every">
+                <b>Book by 10 December.</b> Rates go up by ₹300 a day after that.
+                Stalls are allotted first come, first served. *Per-day rate when
+                booked for all 7 days.
+              </p>
+            </div>
+          </section>
+
+          {/* Register Section */}
+          <section
+            className="sec reg alt"
+            id="register"
+            ref={regRef}
+            aria-labelledby="reg-h"
+          >
+            <div className="wrap">
+              <div className="intro">
+                <span className="label">Register</span>
+                <h2 id="reg-h">Be part of it</h2>
+                <p className="voice">
+                  One form for everything: Family Pass, competitions, the fashion
+                  show, stalls and brands.
+                </p>
+                <p>
+                  Your details go to the City Mela team on WhatsApp. We’ll email your
+                  confirmation with the details, rules and dates.
+                </p>
+              </div>
+
+              <div
+                className="card"
+                style={{
+                  padding: "30px",
+                  background: "var(--paper)",
+                  border: "2px solid var(--ink)",
+                  borderRadius: "12px",
+                  boxShadow: "0 24px 60px rgba(26, 26, 26, 0.08)",
+                  gap: "20px",
+                }}
               >
-                Get Free Family Pass →
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => handlePick("stall")}
-              >
-                Book a Stall
-              </button>
+                <div className="field">
+                  <span
+                    style={{
+                      fontSize: "13px",
+                      fontWeight: 600,
+                      letterSpacing: "0.2em",
+                      textTransform: "uppercase",
+                      color: "var(--maroon)",
+                    }}
+                  >
+                    Choose a registration form
+                  </span>
+                  <div className="chips" style={{ marginTop: "12px" }}>
+                    {(Object.keys(LABELS) as RegType[]).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className="btn btn-ghost sm"
+                        style={{ marginTop: 0, textTransform: "none", letterSpacing: "0.01em" }}
+                        onClick={() => handlePick(t)}
+                      >
+                        {t === "art"
+                          ? "Art Competition"
+                          : t === "band"
+                            ? "Battle of the Bands"
+                            : t === "dance"
+                              ? "Dance Competition"
+                              : t === "fashion"
+                                ? "Fashion Show"
+                                : t === "creator"
+                                  ? "Creator Challenge"
+                                  : t === "panja"
+                                    ? "Panja Championship"
+                                    : t === "photography"
+                                      ? "Sunset Photography"
+                                      : t === "stall"
+                                        ? "Book a Stall"
+                                        : LABELS[t]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", paddingTop: "6px" }}>
+                  <button
+                    type="button"
+                    className="btn btn-solid"
+                    onClick={() => handlePick("pass")}
+                  >
+                    Get Free Family Pass →
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => handlePick("stall")}
+                  >
+                    Book a Stall
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* Partners and Venue */}
-      <section className="duo" aria-label="Partners and venue">
-        <div className="wrap">
-          <div className="cell">
-            <span className="label">Brands &amp; partners</span>
-            <h3>Put your brand on the riverfront</h3>
-            <p>
-              Title, countdown, presenting and category partnerships across seven
-              days, including New Year’s Eve.
-            </p>
-            <div className="contact">
-              <span>
-                <b>Anupam Bora</b>, Partnerships
-              </span>
-              <span>
-                <span className="num">+91 90511 16151</span>
-                <button
-                  className="copy"
-                  type="button"
-                  onClick={() => handleCopy('+91 90511 16151')}
+          {/* Partners and Venue */}
+          <section className="duo" aria-label="Partners and venue">
+            <div className="wrap">
+              <div className="cell">
+                <span className="label">Brands &amp; partners</span>
+                <h3>Put your brand on the riverfront</h3>
+                <p>
+                  Title, countdown, presenting and category partnerships across seven
+                  days, including New Year’s Eve.
+                </p>
+                <div className="contact">
+                  <span>
+                    <b>Anupam Bora</b>, Partnerships
+                  </span>
+                  <span>
+                    <span className="num">+91 90511 16151</span>
+                    <button
+                      className="copy"
+                      type="button"
+                      onClick={() => handleCopy('+91 90511 16151')}
+                    >
+                      {copiedKey === '+91 90511 16151' ? 'Copied' : 'Copy'}
+                    </button>
+                  </span>
+                  <span>
+                    <span className="num">citymelapartnerships@gmail.com</span>
+                    <button
+                      className="copy"
+                      type="button"
+                      onClick={() => handleCopy('citymelapartnerships@gmail.com')}
+                    >
+                      {copiedKey === 'citymelapartnerships@gmail.com' ? 'Copied' : 'Copy'}
+                    </button>
+                  </span>
+                </div>
+              </div>
+
+              <div className="cell">
+                <span className="label">The venue</span>
+                <h3>Sati Radhika Shanti Udyan</h3>
+                <p>
+                  Uzan Bazar Riverfront, Guwahati. The park on the Brahmaputra, where
+                  City Mela ran Little Guwahati Festival.
+                </p>
+                <a
+                  className="btn btn-ghost"
+                  style={{ alignSelf: 'flex-start' }}
+                  href="https://www.google.com/maps/search/?api=1&query=Sati+Radhika+Shanti+Udyan+Uzan+Bazar+Guwahati"
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  {copiedKey === '+91 90511 16151' ? 'Copied' : 'Copy'}
-                </button>
-              </span>
-              <span>
-                <span className="num">citymelapartnerships@gmail.com</span>
-                <button
-                  className="copy"
-                  type="button"
-                  onClick={() => handleCopy('citymelapartnerships@gmail.com')}
-                >
-                  {copiedKey === 'citymelapartnerships@gmail.com' ? 'Copied' : 'Copy'}
-                </button>
-              </span>
+                  Open in Maps
+                </a>
+                <p className="note">Park entry ticket applies as per park rules.</p>
+              </div>
             </div>
-          </div>
+          </section>
 
-          <div className="cell">
-            <span className="label">The venue</span>
-            <h3>Sati Radhika Shanti Udyan</h3>
-            <p>
-              Uzan Bazar Riverfront, Guwahati. The park on the Brahmaputra, where
-              City Mela ran Little Guwahati Festival.
-            </p>
-            <a
-              className="btn btn-ghost"
-              style={{ alignSelf: 'flex-start' }}
-              href="https://www.google.com/maps/search/?api=1&query=Sati+Radhika+Shanti+Udyan+Uzan+Bazar+Guwahati"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open in Maps
-            </a>
-            <p className="note">Park entry ticket applies as per park rules.</p>
-          </div>
-        </div>
-      </section>
+          {/* FAQ */}
+          <section className="faq" aria-labelledby="faq-h">
+            <div className="wrap">
+              <div className="sec-head">
+                <span className="label">Questions</span>
+                <h2 id="faq-h" style={{ fontSize: 'clamp(34px,5vw,56px)' }}>
+                  Good to know
+                </h2>
+              </div>
+              <details>
+                <summary>Who can take part?</summary>
+                <p>
+                  Everyone. Families, kids, students, artists, musicians, designers,
+                  home businesses and brands. Pick what suits you in the form above.
+                </p>
+              </details>
+              <details>
+                <summary>How do the age categories work?</summary>
+                <p>
+                  Kids are under 10, Junior is 10 to 17, and Senior is 18 and above.
+                  Groups compete in the category of their oldest member. Please carry
+                  an age proof on competition day.
+                </p>
+              </details>
+              <details>
+                <summary>What do winners get?</summary>
+                <p>
+                  Cash prizes in every competition, revealed soon. Group and band
+                  prizes go to the team. Winners perform or are honoured on the main
+                  stage at Champions Night on 3 January.
+                </p>
+              </details>
+              <details>
+                <summary>How many bands and designers can take part?</summary>
+                <p>
+                  Ten bands in the Battle of the Bands and ten designers or brands in
+                  the Fashion Show, selected from the work you send when you register.
+                </p>
+              </details>
+              <details>
+                <summary>How does the Creator Challenge work?</summary>
+                <p>
+                  Visit the carnival on any day, shoot a reel about it, and post it as
+                  a collab with @citymelacelebrations by 2 January. Register in the
+                  form above so we can track your entry. The best reels win cash
+                  prizes.
+                </p>
+              </details>
+              <details>
+                <summary>Is there an entry fee?</summary>
+                <p>
+                  Yes, for competitions. Kids (under 10): ₹99 single, ₹129 duet, ₹149
+                  group. Junior (10 to 17): ₹149, ₹179, ₹199. Senior (18 and above):
+                  ₹199, ₹229, ₹249. Art and Open Mic use the single rate. Battle of the
+                  Bands is ₹1,500 per band and the Fashion Show is ₹1,500 per label.
+                  The Creator Challenge and the Family Pass are free. We’ll send
+                  payment details on WhatsApp after you register.
+                </p>
+              </details>
+              <details>
+                <summary>Is the Family Pass really free?</summary>
+                <p>
+                  Yes. Register free, and every visit with your pass is an entry into
+                  The Great Brahmaputra Lucky Draw. The park’s own entry ticket
+                  applies as per park rules.
+                </p>
+              </details>
+              <details>
+                <summary>Is it family-friendly?</summary>
+                <p>
+                  Yes. It is a no-alcohol, no-smoking event for families, students and
+                  everyone in between.
+                </p>
+              </details>
+              <details>
+                <summary>Who is behind it?</summary>
+                <p>
+                  City Mela, a unit of YWE Studios (OPC) Private Limited, the team
+                  behind Little Guwahati Festival on the same riverfront.
+                </p>
+              </details>
+            </div>
+          </section>
 
-      {/* FAQ */}
-      <section className="faq" aria-labelledby="faq-h">
-        <div className="wrap">
-          <div className="sec-head">
-            <span className="label">Questions</span>
-            <h2 id="faq-h" style={{ fontSize: 'clamp(34px,5vw,56px)' }}>
-              Good to know
-            </h2>
-          </div>
-          <details>
-            <summary>Who can take part?</summary>
-            <p>
-              Everyone. Families, kids, students, artists, musicians, designers,
-              home businesses and brands. Pick what suits you in the form above.
-            </p>
-          </details>
-          <details>
-            <summary>How do the age categories work?</summary>
-            <p>
-              Kids are under 10, Junior is 10 to 17, and Senior is 18 and above.
-              Groups compete in the category of their oldest member. Please carry
-              an age proof on competition day.
-            </p>
-          </details>
-          <details>
-            <summary>What do winners get?</summary>
-            <p>
-              Cash prizes in every competition, revealed soon. Group and band
-              prizes go to the team. Winners perform or are honoured on the main
-              stage at Champions Night on 3 January.
-            </p>
-          </details>
-          <details>
-            <summary>How many bands and designers can take part?</summary>
-            <p>
-              Ten bands in the Battle of the Bands and ten designers or brands in
-              the Fashion Show, selected from the work you send when you register.
-            </p>
-          </details>
-          <details>
-            <summary>How does the Creator Challenge work?</summary>
-            <p>
-              Visit the carnival on any day, shoot a reel about it, and post it as
-              a collab with @citymelacelebrations by 2 January. Register in the
-              form above so we can track your entry. The best reels win cash
-              prizes.
-            </p>
-          </details>
-          <details>
-            <summary>Is there an entry fee?</summary>
-            <p>
-              Yes, for competitions. Kids (under 10): ₹99 single, ₹129 duet, ₹149
-              group. Junior (10 to 17): ₹149, ₹179, ₹199. Senior (18 and above):
-              ₹199, ₹229, ₹249. Art and Open Mic use the single rate. Battle of the
-              Bands is ₹1,500 per band and the Fashion Show is ₹1,500 per label.
-              The Creator Challenge and the Family Pass are free. We’ll send
-              payment details on WhatsApp after you register.
-            </p>
-          </details>
-          <details>
-            <summary>Is the Family Pass really free?</summary>
-            <p>
-              Yes. Register free, and every visit with your pass is an entry into
-              The Great Brahmaputra Lucky Draw. The park’s own entry ticket
-              applies as per park rules.
-            </p>
-          </details>
-          <details>
-            <summary>Is it family-friendly?</summary>
-            <p>
-              Yes. It is a no-alcohol, no-smoking event for families, students and
-              everyone in between.
-            </p>
-          </details>
-          <details>
-            <summary>Who is behind it?</summary>
-            <p>
-              City Mela, a unit of YWE Studios (OPC) Private Limited, the team
-              behind Little Guwahati Festival on the same riverfront.
-            </p>
-          </details>
-        </div>
-      </section>
+          {/* Policies */}
+          <section className="faq pol" id="policies" aria-labelledby="pol-h">
+            <div className="wrap">
+              <div className="sec-head">
+                <span className="label">Policies</span>
+                <h2 id="pol-h" style={{ fontSize: 'clamp(34px,5vw,56px)' }}>
+                  Terms, payments and refunds
+                </h2>
+              </div>
+              <details id="terms">
+                <summary>Terms and conditions</summary>
+                <div className="legal">
+                  <p>
+                    The Brahmaputra Winter Carnival is organised by City Mela, a unit
+                    of YWE Studios (OPC) Private Limited. By registering, booking a
+                    stall or paying a fee, you agree to these terms and to the full
+                    terms and conditions published on citymela.space.
+                  </p>
+                  <p>
+                    Competition entries must follow the rules sent with your
+                    confirmation, including age categories and age proof. The
+                    organisers’ and judges’ decisions are final. Stall holders must
+                    follow the stall rules, including the food stall rules. The
+                    carnival is a no-alcohol, no-smoking event. The Family Pass is
+                    free; the park’s own entry ticket applies as per park rules.
+                  </p>
+                  <p>
+                    City Mela is not liable for delays, changes or cancellation caused
+                    by events beyond its reasonable control, including natural
+                    calamities, government or authority orders, public emergencies or
+                    severe weather (force majeure).
+                  </p>
+                </div>
+              </details>
+              <details id="refunds">
+                <summary>Payments, refunds and cancellation</summary>
+                <div className="legal">
+                  <p>
+                    Payments are processed securely by Razorpay. City Mela does not
+                    see or store your card or bank details. Stall fees are subject to
+                    GST as applicable; a tax invoice is issued on receipt of payment.
+                  </p>
+                  <p>
+                    <b>Competition entry fees</b> are non-refundable once paid. Battle
+                    of the Bands and Fashion Show fees are collected only after you
+                    are shortlisted.
+                  </p>
+                  <p>
+                    <b>Stalls:</b> cancellations requested in writing by 15 December
+                    2026 receive a refund of 50% of the amount paid. No refund is made
+                    for cancellations after 15 December or for days not used.
+                  </p>
+                  <p>
+                    <b>If City Mela cancels</b> a competition or the carnival, fees
+                    paid for it are refunded in full. In a force majeure event, City
+                    Mela may reschedule; amounts paid are carried over to the new
+                    dates.
+                  </p>
+                  <p>
+                    Approved refunds are made to the original payment method within 7
+                    to 10 working days. To request one, email mailcitymela@gmail.com
+                    with your name, phone number and payment ID.
+                  </p>
+                </div>
+              </details>
+              <details id="delivery">
+                <summary>Delivery of services</summary>
+                <div className="legal">
+                  <p>
+                    No physical goods are shipped. After payment, your confirmation is
+                    sent to your email and WhatsApp within 48 hours. Competition
+                    entries, stalls and all services are delivered at Sati Radhika
+                    Shanti Udyan, Uzan Bazar Riverfront, Guwahati, on the carnival
+                    dates, 28 December 2026 to 3 January 2027.
+                  </p>
+                </div>
+              </details>
+              <details id="privacy">
+                <summary>Privacy policy</summary>
+                <div className="legal">
+                  <p>
+                    We collect the details you enter in the registration form (name,
+                    phone, email and registration details) to process your
+                    registration, confirm payments, run the Lucky Draw and contact you
+                    about the carnival.
+                  </p>
+                  <p>
+                    We share your details with carnival partners only if you tick the
+                    optional consent box. We do not sell your data. Payment details
+                    are handled by Razorpay under its own privacy policy. To have your
+                    details deleted, email mailcitymela@gmail.com.
+                  </p>
+                </div>
+              </details>
+              <details id="contact" open>
+                <summary>Contact us</summary>
+                <div className="legal">
+                  <p>
+                    <b>YWE Studios (OPC) Private Limited</b> (City Mela)
+                    <br />
+                    Guwahati, Assam, India
+                  </p>
+                  <p>
+                    Email: mailcitymela@gmail.com · Phone / WhatsApp: +91 91810 51445
+                    <br />
+                    Brands and partnerships: citymelapartnerships@gmail.com · +91
+                    90511 16151
+                  </p>
+                </div>
+              </details>
+            </div>
+          </section>
 
-      {/* Policies */}
-      <section className="faq pol" id="policies" aria-labelledby="pol-h">
-        <div className="wrap">
-          <div className="sec-head">
-            <span className="label">Policies</span>
-            <h2 id="pol-h" style={{ fontSize: 'clamp(34px,5vw,56px)' }}>
-              Terms, payments and refunds
-            </h2>
-          </div>
-          <details id="terms">
-            <summary>Terms and conditions</summary>
-            <div className="legal">
-              <p>
-                The Brahmaputra Winter Carnival is organised by City Mela, a unit
-                of YWE Studios (OPC) Private Limited. By registering, booking a
-                stall or paying a fee, you agree to these terms and to the full
-                terms and conditions published on citymela.space.
-              </p>
-              <p>
-                Competition entries must follow the rules sent with your
-                confirmation, including age categories and age proof. The
-                organisers’ and judges’ decisions are final. Stall holders must
-                follow the stall rules, including the food stall rules. The
-                carnival is a no-alcohol, no-smoking event. The Family Pass is
-                free; the park’s own entry ticket applies as per park rules.
-              </p>
-              <p>
-                City Mela is not liable for delays, changes or cancellation caused
-                by events beyond its reasonable control, including natural
-                calamities, government or authority orders, public emergencies or
-                severe weather (force majeure).
-              </p>
+          {/* Footer */}
+          <footer>
+            <svg className="gam" width="100%" height="56" aria-hidden="true">
+              <defs>
+                <pattern id="gf" width="56" height="56" patternUnits="userSpaceOnUse">
+                  {!reducedMotion && (
+                    <animateTransform
+                      className="drift"
+                      attributeName="patternTransform"
+                      type="translate"
+                      from="0 0"
+                      to="56 0"
+                      dur="6s"
+                      repeatCount="indefinite"
+                    />
+                  )}
+                  <path d="M28,17 L40,28 L28,39 L16,28Z" fill="#B8862B" />
+                  <rect x="2" y="24" width="6" height="9" fill="#B8862B" />
+                  <rect x="48" y="24" width="6" height="9" fill="#B8862B" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="56" fill="#FAF6EE" />
+              <rect width="100%" height="7" fill="#B8862B" />
+              <rect y="10" width="100%" height="3" fill="#B8862B" />
+              <rect width="100%" height="56" fill="url(#gf)" />
+              <rect y="44" width="100%" height="3" fill="#B8862B" />
+              <rect y="49" width="100%" height="7" fill="#B8862B" />
+            </svg>
+            <div className="wrap">
+              <div className="fbrand">
+                <span className="badge">
+                  <img src="/images/bwc-badge.png" alt="City Mela" />
+                </span>
+                <div>
+                  <span className="label">City Mela presents</span>
+                  <p className="big">Brahmaputra Winter Carnival</p>
+                </div>
+              </div>
+              <div>
+                <p>
+                  citymela.space · @citymelacelebrations ·{' '}
+                  <span className="num">+91 91810 51445</span>
+                </p>
+                <p>City Mela is a unit of YWE Studios (OPC) Private Limited</p>
+                <p className="flinks">
+                  <a href="#terms">Terms</a>
+                  <a href="#refunds">Refunds &amp; cancellation</a>
+                  <a href="#delivery">Delivery</a>
+                  <a href="#privacy">Privacy</a>
+                  <a href="#contact">Contact us</a>
+                </p>
+              </div>
             </div>
-          </details>
-          <details id="refunds">
-            <summary>Payments, refunds and cancellation</summary>
-            <div className="legal">
-              <p>
-                Payments are processed securely by Razorpay. City Mela does not
-                see or store your card or bank details. Stall fees are subject to
-                GST as applicable; a tax invoice is issued on receipt of payment.
-              </p>
-              <p>
-                <b>Competition entry fees</b> are non-refundable once paid. Battle
-                of the Bands and Fashion Show fees are collected only after you
-                are shortlisted.
-              </p>
-              <p>
-                <b>Stalls:</b> cancellations requested in writing by 15 December
-                2026 receive a refund of 50% of the amount paid. No refund is made
-                for cancellations after 15 December or for days not used.
-              </p>
-              <p>
-                <b>If City Mela cancels</b> a competition or the carnival, fees
-                paid for it are refunded in full. In a force majeure event, City
-                Mela may reschedule; amounts paid are carried over to the new
-                dates.
-              </p>
-              <p>
-                Approved refunds are made to the original payment method within 7
-                to 10 working days. To request one, email mailcitymela@gmail.com
-                with your name, phone number and payment ID.
-              </p>
-            </div>
-          </details>
-          <details id="delivery">
-            <summary>Delivery of services</summary>
-            <div className="legal">
-              <p>
-                No physical goods are shipped. After payment, your confirmation is
-                sent to your email and WhatsApp within 48 hours. Competition
-                entries, stalls and all services are delivered at Sati Radhika
-                Shanti Udyan, Uzan Bazar Riverfront, Guwahati, on the carnival
-                dates, 28 December 2026 to 3 January 2027.
-              </p>
-            </div>
-          </details>
-          <details id="privacy">
-            <summary>Privacy policy</summary>
-            <div className="legal">
-              <p>
-                We collect the details you enter in the registration form (name,
-                phone, email and registration details) to process your
-                registration, confirm payments, run the Lucky Draw and contact you
-                about the carnival.
-              </p>
-              <p>
-                We share your details with carnival partners only if you tick the
-                optional consent box. We do not sell your data. Payment details
-                are handled by Razorpay under its own privacy policy. To have your
-                details deleted, email mailcitymela@gmail.com.
-              </p>
-            </div>
-          </details>
-          <details id="contact" open>
-            <summary>Contact us</summary>
-            <div className="legal">
-              <p>
-                <b>YWE Studios (OPC) Private Limited</b> (City Mela)
-                <br />
-                Guwahati, Assam, India
-              </p>
-              <p>
-                Email: mailcitymela@gmail.com · Phone / WhatsApp: +91 91810 51445
-                <br />
-                Brands and partnerships: citymelapartnerships@gmail.com · +91
-                90511 16151
-              </p>
-            </div>
-          </details>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer>
-        <svg className="gam" width="100%" height="56" aria-hidden="true">
-          <defs>
-            <pattern id="gf" width="56" height="56" patternUnits="userSpaceOnUse">
-              {!reducedMotion && (
-                <animateTransform
-                  className="drift"
-                  attributeName="patternTransform"
-                  type="translate"
-                  from="0 0"
-                  to="56 0"
-                  dur="6s"
-                  repeatCount="indefinite"
-                />
-              )}
-              <path d="M28,17 L40,28 L28,39 L16,28Z" fill="#B8862B" />
-              <rect x="2" y="24" width="6" height="9" fill="#B8862B" />
-              <rect x="48" y="24" width="6" height="9" fill="#B8862B" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="56" fill="#FAF6EE" />
-          <rect width="100%" height="7" fill="#B8862B" />
-          <rect y="10" width="100%" height="3" fill="#B8862B" />
-          <rect width="100%" height="56" fill="url(#gf)" />
-          <rect y="44" width="100%" height="3" fill="#B8862B" />
-          <rect y="49" width="100%" height="7" fill="#B8862B" />
-        </svg>
-        <div className="wrap">
-          <div className="fbrand">
-            <span className="badge">
-              <img src="/images/bwc-badge.png" alt="City Mela" />
-            </span>
-            <div>
-              <span className="label">City Mela presents</span>
-              <p className="big">Brahmaputra Winter Carnival</p>
-            </div>
-          </div>
-          <div>
-            <p>
-              citymela.space · @citymelacelebrations ·{' '}
-              <span className="num">+91 91810 51445</span>
-            </p>
-            <p>City Mela is a unit of YWE Studios (OPC) Private Limited</p>
-            <p className="flinks">
-              <a href="#terms">Terms</a>
-              <a href="#refunds">Refunds &amp; cancellation</a>
-              <a href="#delivery">Delivery</a>
-              <a href="#privacy">Privacy</a>
-              <a href="#contact">Contact us</a>
-            </p>
-          </div>
-        </div>
-      </footer>
-      </>
+          </footer>
+        </>
       )}
       {/* ================= STANDALONE REGISTRATION ROUTE ================= */}
       {standaloneFormType && (
@@ -1952,260 +1964,275 @@ export default function BrahmaputraWinterCarnivalSection({
               position: "relative",
             }}
           >
-              {/* Fixed Modal Header */}
-              <div
-                style={{
-                  background: "var(--maroon)",
-                  color: "#FAF6EE",
-                  padding: "18px 22px",
-                  borderBottom: "2px solid var(--ink)",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  flexShrink: 0,
-                }}
-              >
-                <div>
-                  <span
+            {/* Fixed Modal Header */}
+            <div
+              style={{
+                background: "var(--maroon)",
+                color: "#FAF6EE",
+                padding: "18px 22px",
+                borderBottom: "2px solid var(--ink)",
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "space-between",
+                gap: 12,
+                flexShrink: 0,
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    display: "inline-block",
+                    background: "#FAF6EE",
+                    color: "var(--ink)",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    letterSpacing: "0.14em",
+                    padding: "3px 10px",
+                    borderRadius: 6,
+                    textTransform: "uppercase",
+                    marginBottom: 8,
+                  }}
+                >
+                  Brahmaputra Winter Carnival · 28 Dec – 3 Jan
+                </span>
+                <h3 style={{ margin: 0, color: "#fff", fontSize: "clamp(22px, 3vw, 28px)" }}>
+                  {LABELS[regType]}
+                </h3>
+                <p style={{ margin: "4px 0 0", fontSize: 13, color: "rgba(250, 246, 238, 0.88)" }}>
+                  Sati Radhika Shanti Udyan, Uzan Bazar Riverfront, Guwahati
+                </p>
+              </div>
+            </div>
+
+            {/* Scrollable Modal Body */}
+            <div
+              ref={modalBodyRef}
+              style={{
+                flex: "1 1 auto",
+                overflowY: standaloneFormType ? "visible" : "auto",
+                WebkitOverflowScrolling: "touch",
+                padding: "22px 24px 28px",
+              }}
+            >
+              {doneData?.payable ? (
+                <div id="f-done" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  {/* Step Progress & Back Navigation */}
+                  <div
                     style={{
-                      display: "inline-block",
-                      background: "#FAF6EE",
-                      color: "var(--ink)",
-                      fontSize: 11,
-                      fontWeight: 800,
-                      letterSpacing: "0.14em",
-                      padding: "3px 10px",
-                      borderRadius: 6,
-                      textTransform: "uppercase",
-                      marginBottom: 8,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      flexWrap: 'wrap',
                     }}
                   >
-                    Brahmaputra Winter Carnival · 28 Dec – 3 Jan
-                  </span>
-                  <h3 style={{ margin: 0, color: "#fff", fontSize: "clamp(22px, 3vw, 28px)" }}>
-                    {LABELS[regType]}
-                  </h3>
-                  <p style={{ margin: "4px 0 0", fontSize: 13, color: "rgba(250, 246, 238, 0.88)" }}>
-                    Sati Radhika Shanti Udyan, Uzan Bazar Riverfront, Guwahati
-                  </p>
-                </div>
-              </div>
+                    <button
+                      type="button"
+                      disabled={
+                        doneData.payStatus === 'opening' ||
+                        doneData.payStatus === 'verifying'
+                      }
+                      onClick={() => {
+                        setDoneData(null)
+                        setFErr('')
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        background: 'transparent',
+                        border: '1.5px solid #D9C8B0',
+                        borderRadius: 8,
+                        padding: '6px 12px',
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: '#1C1712',
+                        cursor:
+                          doneData.payStatus === 'opening' ||
+                            doneData.payStatus === 'verifying'
+                            ? 'not-allowed'
+                            : 'pointer',
+                        opacity:
+                          doneData.payStatus === 'opening' ||
+                            doneData.payStatus === 'verifying'
+                            ? 0.5
+                            : 1,
+                      }}
+                    >
+                      <ArrowLeft size={14} />
+                      <span>Edit details</span>
+                    </button>
 
-              {/* Scrollable Modal Body */}
-              <div
-                ref={modalBodyRef}
-                style={{
-                  flex: "1 1 auto",
-                  overflowY: standaloneFormType ? "visible" : "auto",
-                  WebkitOverflowScrolling: "touch",
-                  padding: "22px 24px 28px",
-                }}
-              >
-                {doneData?.payable ? (
-                  <div id="f-done" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    {/* Step Progress & Back Navigation */}
                     <div
                       style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          color: '#1F7A4D',
+                        }}
+                      >
+                        <CheckCircle2 size={14} />
+                        Details
+                      </span>
+                      <span style={{ color: '#B8862B' }}>→</span>
+                      <span
+                        style={{
+                          background: '#A8741A',
+                          color: '#FFFFFF',
+                          padding: '3px 10px',
+                          borderRadius: 999,
+                          border: '1.5px solid #1C1712',
+                        }}
+                      >
+                        2. Payment
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Order Summary Card */}
+                  <div
+                    style={{
+                      background: '#FFFFFF',
+                      border: '2px solid #1C1712',
+                      borderRadius: 14,
+                      overflow: 'hidden',
+                      boxShadow: '4px 4px 0 #E5D6BC',
+                    }}
+                  >
+                    {/* Summary Header */}
+                    <div
+                      style={{
+                        padding: '12px 16px',
+                        background: '#F3EBDB',
+                        borderBottom: '1.5px solid #1C1712',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: 12,
-                        flexWrap: 'wrap',
+                        gap: 10,
                       }}
                     >
-                      <button
-                        type="button"
-                        disabled={
-                          doneData.payStatus === 'opening' ||
-                          doneData.payStatus === 'verifying'
-                        }
-                        onClick={() => {
-                          setDoneData(null)
-                          setFErr('')
-                        }}
+                      <span
                         style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          background: 'transparent',
-                          border: '1.5px solid #D9C8B0',
-                          borderRadius: 8,
-                          padding: '6px 12px',
-                          fontSize: 13,
-                          fontWeight: 700,
-                          color: '#1C1712',
-                          cursor:
-                            doneData.payStatus === 'opening' ||
-                            doneData.payStatus === 'verifying'
-                              ? 'not-allowed'
-                              : 'pointer',
-                          opacity:
-                            doneData.payStatus === 'opening' ||
-                            doneData.payStatus === 'verifying'
-                              ? 0.5
-                              : 1,
+                          fontSize: 11,
+                          fontWeight: 800,
+                          letterSpacing: '0.12em',
+                          textTransform: 'uppercase',
+                          color: '#7E560F',
                         }}
                       >
-                        <ArrowLeft size={14} />
-                        <span>Edit details</span>
-                      </button>
-
-                      <div
+                        Order Summary
+                      </span>
+                      <span
                         style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 8,
                           fontSize: 12,
-                          fontWeight: 700,
+                          fontWeight: 800,
+                          color: '#1C1712',
                         }}
                       >
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            color: '#1F7A4D',
-                          }}
-                        >
-                          <CheckCircle2 size={14} />
-                          Details
-                        </span>
-                        <span style={{ color: '#B8862B' }}>→</span>
-                        <span
-                          style={{
-                            background: '#A8741A',
-                            color: '#FFFFFF',
-                            padding: '3px 10px',
-                            borderRadius: 999,
-                            border: '1.5px solid #1C1712',
-                          }}
-                        >
-                          2. Payment
-                        </span>
-                      </div>
+                        {doneData.label}
+                      </span>
                     </div>
 
-                    {/* Order Summary Card */}
+                    {/* Applicant & Selection Info */}
                     <div
                       style={{
-                        background: '#FFFFFF',
-                        border: '2px solid #1C1712',
-                        borderRadius: 14,
-                        overflow: 'hidden',
-                        boxShadow: '4px 4px 0 #E5D6BC',
+                        padding: '14px 16px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        fontSize: 13.5,
+                        color: '#3F372E',
                       }}
                     >
-                      {/* Summary Header */}
-                      <div
-                        style={{
-                          padding: '12px 16px',
-                          background: '#F3EBDB',
-                          borderBottom: '1.5px solid #1C1712',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 10,
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 800,
-                            letterSpacing: '0.12em',
-                            textTransform: 'uppercase',
-                            color: '#7E560F',
-                          }}
-                        >
-                          Order Summary
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                        <span style={{ color: '#6E6254' }}>Applicant</span>
+                        <strong style={{ color: '#1C1712', textAlign: 'right' }}>
+                          {doneData.name}
+                        </strong>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                        <span style={{ color: '#6E6254' }}>Email</span>
+                        <span style={{ color: '#1C1712', fontWeight: 600, textAlign: 'right', wordBreak: 'break-word' }}>
+                          {doneData.email}
                         </span>
-                        <span
-                          style={{
-                            fontSize: 12,
-                            fontWeight: 800,
-                            color: '#1C1712',
-                          }}
-                        >
-                          {doneData.label}
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                        <span style={{ color: '#6E6254' }}>Phone</span>
+                        <span className="num" style={{ color: '#1C1712', fontWeight: 600 }}>
+                          {doneData.phone}
                         </span>
                       </div>
 
-                      {/* Applicant & Selection Info */}
-                      <div
-                        style={{
-                          padding: '14px 16px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 8,
-                          fontSize: 13.5,
-                          color: '#3F372E',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                          <span style={{ color: '#6E6254' }}>Applicant</span>
-                          <strong style={{ color: '#1C1712', textAlign: 'right' }}>
-                            {doneData.name}
-                          </strong>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                          <span style={{ color: '#6E6254' }}>Email</span>
-                          <span style={{ color: '#1C1712', fontWeight: 600, textAlign: 'right', wordBreak: 'break-word' }}>
-                            {doneData.email}
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                          <span style={{ color: '#6E6254' }}>Phone</span>
-                          <span className="num" style={{ color: '#1C1712', fontWeight: 600 }}>
-                            {doneData.phone}
-                          </span>
-                        </div>
-
-                        {doneData.details
-                          .split(' | ')
-                          .filter(
-                            (part) =>
-                              part &&
-                              !part.startsWith('Registration fee:') &&
-                              !part.startsWith('Stall fee:') &&
-                              !part.startsWith('Partner offers:')
-                          )
-                          .map((part, idx) => {
-                            const colonIdx = part.indexOf(':')
-                            if (colonIdx === -1) return null
-                            const k = part.slice(0, colonIdx).trim()
-                            const v = part.slice(colonIdx + 1).trim()
-                            return (
-                              <div
-                                key={`${k}-${idx}`}
-                                style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}
+                      {doneData.details
+                        .split(' | ')
+                        .filter(
+                          (part) =>
+                            part &&
+                            !part.startsWith('Registration fee:') &&
+                            !part.startsWith('Stall fee:') &&
+                            !part.startsWith('Partner offers:')
+                        )
+                        .map((part, idx) => {
+                          const colonIdx = part.indexOf(':')
+                          if (colonIdx === -1) return null
+                          const k = part.slice(0, colonIdx).trim()
+                          const v = part.slice(colonIdx + 1).trim()
+                          return (
+                            <div
+                              key={`${k}-${idx}`}
+                              style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}
+                            >
+                              <span style={{ color: '#6E6254', flexShrink: 0 }}>{k}</span>
+                              <span
+                                style={{
+                                  color: '#1C1712',
+                                  fontWeight: 600,
+                                  textAlign: 'right',
+                                  wordBreak: 'break-word',
+                                }}
                               >
-                                <span style={{ color: '#6E6254', flexShrink: 0 }}>{k}</span>
-                                <span
-                                  style={{
-                                    color: '#1C1712',
-                                    fontWeight: 600,
-                                    textAlign: 'right',
-                                    wordBreak: 'break-word',
-                                  }}
-                                >
-                                  {v}
-                                </span>
-                              </div>
-                            )
-                          })}
-                      </div>
+                                {v}
+                              </span>
+                            </div>
+                          )
+                        })}
+                    </div>
 
-                      {/* Fee Breakdown */}
+                    {/* Fee Breakdown */}
+                    <div
+                      style={{
+                        padding: '14px 16px',
+                        background: '#FAF6EE',
+                        borderTop: '1.5px dashed #B8862B',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
                       <div
                         style={{
-                          padding: '14px 16px',
-                          background: '#FAF6EE',
-                          borderTop: '1.5px dashed #B8862B',
                           display: 'flex',
-                          flexDirection: 'column',
-                          gap: 8,
+                          justifyContent: 'space-between',
+                          fontSize: 13.5,
+                          color: '#5A5045',
                         }}
                       >
+                        <span>{doneData.type === 'stall' ? 'Stall fee' : 'Registration fee'}</span>
+                        <span className="num" style={{ fontWeight: 700, color: '#1C1712' }}>
+                          ₹{(doneData.fee || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+
+                      {doneData.gst > 0 && (
                         <div
                           style={{
                             display: 'flex',
@@ -2214,219 +2241,204 @@ export default function BrahmaputraWinterCarnivalSection({
                             color: '#5A5045',
                           }}
                         >
-                          <span>{doneData.type === 'stall' ? 'Stall fee' : 'Registration fee'}</span>
+                          <span>GST (18%)</span>
                           <span className="num" style={{ fontWeight: 700, color: '#1C1712' }}>
-                            ₹{(doneData.fee || 0).toLocaleString('en-IN')}
+                            ₹{doneData.gst.toLocaleString('en-IN')}
                           </span>
                         </div>
+                      )}
 
-                        {doneData.gst > 0 && (
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              fontSize: 13.5,
-                              color: '#5A5045',
-                            }}
-                          >
-                            <span>GST (18%)</span>
-                            <span className="num" style={{ fontWeight: 700, color: '#1C1712' }}>
-                              ₹{doneData.gst.toLocaleString('en-IN')}
-                            </span>
-                          </div>
-                        )}
-
-                        <div
-                          style={{
-                            borderTop: '1.5px solid #D9C8B0',
-                            paddingTop: 10,
-                            marginTop: 2,
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'baseline',
-                          }}
-                        >
-                          <span style={{ fontSize: 15, fontWeight: 800, color: '#1C1712' }}>
-                            Total Payable
-                          </span>
-                          <span
-                            className="num"
-                            style={{ fontSize: 22, fontWeight: 900, color: '#A8741A' }}
-                          >
-                            ₹{doneData.total.toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Verifying Payment Banner */}
-                    {doneData.payStatus === 'verifying' && (
                       <div
-                        role="status"
-                        aria-live="polite"
                         style={{
+                          borderTop: '1.5px solid #D9C8B0',
+                          paddingTop: 10,
+                          marginTop: 2,
                           display: 'flex',
-                          alignItems: 'center',
-                          gap: 12,
-                          padding: '13px 16px',
-                          borderRadius: 10,
-                          background: '#F3EBDB',
-                          border: '2px solid #A8741A',
-                          color: '#1C1712',
-                          fontSize: 14,
-                          fontWeight: 700,
+                          justifyContent: 'space-between',
+                          alignItems: 'baseline',
                         }}
                       >
-                        <Loader2
-                          size={18}
-                          className="animate-spin"
-                          style={{ color: '#A8741A', flexShrink: 0 }}
-                        />
-                        <span>Confirming your payment &amp; issuing your QR pass…</span>
-                      </div>
-                    )}
-
-                    {/* Error Feedback Banner */}
-                    {fErr && (
-                      <div
-                        role="alert"
-                        style={{
-                          padding: '11px 14px',
-                          borderRadius: 10,
-                          background: '#FEF2F2',
-                          border: '1.5px solid #DC2626',
-                          color: '#991B1B',
-                          fontSize: 13.5,
-                          fontWeight: 600,
-                          lineHeight: 1.45,
-                        }}
-                      >
-                        {fErr}
-                      </div>
-                    )}
-
-                    {/* Paid / Pending Fallback Confirmation */}
-                    {doneData.payStatus === 'paid' && (
-                      <p className="payok" id="f-paid">
-                        <b>Payment received.</b> Payment ID {doneData.paidId}. Your
-                        confirmation is on its way to {doneData.email}.
-                      </p>
-                    )}
-
-                    {/* Primary Pay CTA */}
-                    {doneData.payStatus !== 'paid' && (
-                      <button
-                        ref={payBtnRef}
-                        type="button"
-                        id="f-pay"
-                        disabled={
-                          doneData.payStatus === 'opening' ||
-                          doneData.payStatus === 'verifying'
-                        }
-                        onClick={handleStartPay}
-                        style={{
-                          width: '100%',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 9,
-                          background: '#A8741A',
-                          color: '#FFFFFF',
-                          border: '2px solid #1C1712',
-                          boxShadow: '0 4px 0 #1C1712',
-                          borderRadius: 10,
-                          padding: '14px 20px',
-                          fontSize: 15,
-                          fontWeight: 800,
-                          letterSpacing: '0.02em',
-                          cursor:
-                            doneData.payStatus === 'opening' ||
-                            doneData.payStatus === 'verifying'
-                              ? 'wait'
-                              : 'pointer',
-                          opacity:
-                            doneData.payStatus === 'opening' ||
-                            doneData.payStatus === 'verifying'
-                              ? 0.8
-                              : 1,
-                        }}
-                      >
-                        {doneData.payStatus === 'opening' ||
-                        doneData.payStatus === 'verifying' ? (
-                          <>
-                            <Loader2 size={17} className="animate-spin" />
-                            <span>
-                              {doneData.payStatus === 'verifying'
-                                ? 'Verifying Payment…'
-                                : 'Opening Razorpay Checkout…'}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <Lock size={16} />
-                            <span>Pay ₹{doneData.total.toLocaleString('en-IN')} Securely</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-
-                    {/* QR Pass button if already paid */}
-                    {doneData.ticketId && doneData.payStatus === 'paid' && (
-                      <a
-                        className="btn btn-pass"
-                        href={`/pass/${encodeURIComponent(doneData.ticketId)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ width: '100%', justifyContent: 'center', textAlign: 'center' }}
-                      >
-                        View Digital QR Pass
-                      </a>
-                    )}
-
-                    {/* Security & Payment Methods Bar */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: 6,
-                        paddingTop: 2,
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          color: '#1F7A4D',
-                        }}
-                      >
-                        <ShieldCheck size={15} />
-                        <span>Secured by Razorpay · UPI, GPay, Cards &amp; NetBanking</span>
-                      </div>
-                      <p style={{ margin: 0, fontSize: 12.5, color: '#6E6254' }}>
-                        Need help with payment?{' '}
-                        <a
-                          ref={waBtnRef}
-                          id="f-wa"
-                          href={doneData.waHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            color: '#1C1712',
-                            fontWeight: 700,
-                            textDecoration: 'underline',
-                          }}
+                        <span style={{ fontSize: 15, fontWeight: 800, color: '#1C1712' }}>
+                          Total Payable
+                        </span>
+                        <span
+                          className="num"
+                          style={{ fontSize: 22, fontWeight: 900, color: '#A8741A' }}
                         >
-                          Chat on WhatsApp ({doneData.waNumDisplay})
-                        </a>
-                      </p>
+                          ₹{doneData.total.toLocaleString('en-IN')}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                ) : (
+
+                  {/* Verifying Payment Banner */}
+                  {doneData.payStatus === 'verifying' && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '13px 16px',
+                        borderRadius: 10,
+                        background: '#F3EBDB',
+                        border: '2px solid #A8741A',
+                        color: '#1C1712',
+                        fontSize: 14,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <Loader2
+                        size={18}
+                        className="animate-spin"
+                        style={{ color: '#A8741A', flexShrink: 0 }}
+                      />
+                      <span>Confirming your payment &amp; issuing your QR pass…</span>
+                    </div>
+                  )}
+
+                  {/* Error Feedback Banner */}
+                  {fErr && (
+                    <div
+                      role="alert"
+                      style={{
+                        padding: '11px 14px',
+                        borderRadius: 10,
+                        background: '#FEF2F2',
+                        border: '1.5px solid #DC2626',
+                        color: '#991B1B',
+                        fontSize: 13.5,
+                        fontWeight: 600,
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      {fErr}
+                    </div>
+                  )}
+
+                  {/* Paid / Pending Fallback Confirmation */}
+                  {doneData.payStatus === 'paid' && (
+                    <p className="payok" id="f-paid">
+                      <b>Payment received.</b> Payment ID {doneData.paidId}. Your
+                      confirmation is on its way to {doneData.email}.
+                    </p>
+                  )}
+
+                  {/* Primary Pay CTA */}
+                  {doneData.payStatus !== 'paid' && (
+                    <button
+                      ref={payBtnRef}
+                      type="button"
+                      id="f-pay"
+                      disabled={
+                        doneData.payStatus === 'opening' ||
+                        doneData.payStatus === 'verifying'
+                      }
+                      onClick={handleStartPay}
+                      style={{
+                        width: '100%',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 9,
+                        background: '#A8741A',
+                        color: '#FFFFFF',
+                        border: '2px solid #1C1712',
+                        boxShadow: '0 4px 0 #1C1712',
+                        borderRadius: 10,
+                        padding: '14px 20px',
+                        fontSize: 15,
+                        fontWeight: 800,
+                        letterSpacing: '0.02em',
+                        cursor:
+                          doneData.payStatus === 'opening' ||
+                            doneData.payStatus === 'verifying'
+                            ? 'wait'
+                            : 'pointer',
+                        opacity:
+                          doneData.payStatus === 'opening' ||
+                            doneData.payStatus === 'verifying'
+                            ? 0.8
+                            : 1,
+                      }}
+                    >
+                      {doneData.payStatus === 'opening' ||
+                        doneData.payStatus === 'verifying' ? (
+                        <>
+                          <Loader2 size={17} className="animate-spin" />
+                          <span>
+                            {doneData.payStatus === 'verifying'
+                              ? 'Verifying Payment…'
+                              : 'Opening Razorpay Checkout…'}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock size={16} />
+                          <span>Pay ₹{doneData.total.toLocaleString('en-IN')} Securely</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  {/* QR Pass button if already paid */}
+                  {doneData.ticketId && doneData.payStatus === 'paid' && (
+                    <a
+                      className="btn btn-pass"
+                      href={`/pass/${encodeURIComponent(doneData.ticketId)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ width: '100%', justifyContent: 'center', textAlign: 'center' }}
+                    >
+                      View Digital QR Pass
+                    </a>
+                  )}
+
+                  {/* Security & Payment Methods Bar */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 6,
+                      paddingTop: 2,
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        color: '#1F7A4D',
+                      }}
+                    >
+                      <ShieldCheck size={15} />
+                      <span>Secured by Razorpay · UPI, GPay, Cards &amp; NetBanking</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 12.5, color: '#6E6254' }}>
+                      Need help with payment?{' '}
+                      <a
+                        ref={waBtnRef}
+                        id="f-wa"
+                        href={doneData.waHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          color: '#1C1712',
+                          fontWeight: 700,
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        Chat on WhatsApp ({doneData.waNumDisplay})
+                      </a>
+                    </p>
+                  </div>
+                </div>
+              ) : (
                 <form id="lead" onSubmit={handleSubmit} noValidate style={{ background: "transparent", border: 0, borderRadius: 0, padding: 0, boxShadow: "none" }}>
                   <div className="field">
                     <label htmlFor="f-name">Contact person’s name</label>
@@ -2440,7 +2452,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       onChange={(e) => setFName(e.target.value)}
                     />
                   </div>
-      
+
                   <div className="field">
                     <label htmlFor="f-phone">Phone / WhatsApp</label>
                     <input
@@ -2454,7 +2466,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       onChange={(e) => setFPhone(e.target.value)}
                     />
                   </div>
-      
+
                   <div className="field">
                     <label htmlFor="f-email">Email</label>
                     <input
@@ -2469,7 +2481,7 @@ export default function BrahmaputraWinterCarnivalSection({
                     />
                     <p className="note">Your confirmation will be sent to this email.</p>
                   </div>
-      
+
                   {regType === 'pass' && (
                     <div className="grp" data-for="pass">
                       <div className="field">
@@ -2493,9 +2505,90 @@ export default function BrahmaputraWinterCarnivalSection({
                           onChange={(e) => setPArea(e.target.value)}
                         />
                       </div>
+                      <fieldset className="field">
+                        <legend>Event add-ons (optional)</legend>
+                        <p className="note" style={{ marginTop: 0, marginBottom: 8 }}>
+                          Want to join any events, competitions, or book a stall along with your Family Pass? Select all that apply.
+                        </p>
+                        <div className="chips">
+                          {(Object.keys(LABELS) as RegType[])
+                            .filter((t) => t !== 'pass')
+                            .map((t) => {
+                              const checked = pAddons.includes(t)
+                              const shortLabel =
+                                t === 'art'
+                                  ? 'Art'
+                                  : t === 'band'
+                                  ? 'Battle of the Bands'
+                                  : t === 'dance'
+                                  ? 'Dance'
+                                  : t === 'fashion'
+                                  ? 'Fashion Show'
+                                  : t === 'creator'
+                                  ? 'Creator Challenge'
+                                  : t === 'panja'
+                                  ? 'Panja Championship'
+                                  : t === 'photography'
+                                  ? 'Sunset Photography'
+                                  : t === 'stall'
+                                  ? 'Stall'
+                                  : LABELS[t]
+                              return (
+                                <label className="chip" key={t}>
+                                  <input
+                                    type="checkbox"
+                                    name="p-addons"
+                                    value={t}
+                                    checked={checked}
+                                    onChange={() => togglePassAddon(t)}
+                                  />
+                                  <span>{shortLabel}</span>
+                                </label>
+                              )
+                            })}
+                        </div>
+                        {pAddons.length > 0 && (
+                          <div
+                            style={{
+                              marginTop: 10,
+                              padding: '10px 12px',
+                              borderRadius: 10,
+                              background: 'rgba(176, 121, 14, 0.08)',
+                              border: '1px solid rgba(176, 121, 14, 0.35)',
+                              fontSize: 12.5,
+                              color: '#1C1712',
+                              lineHeight: 1.5,
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                              Added ({pAddons.length}): {pAddons.map((t) => LABELS[t]).join(', ')}
+                            </div>
+                            <div style={{ color: '#5A4E40' }}>
+                              We’ll save these with your Family Pass. You can also complete individual registrations directly:{' '}
+                              {pAddons.map((t, idx) => (
+                                <React.Fragment key={t}>
+                                  {idx > 0 && ' · '}
+                                  <Link
+                                    href={`/register/${BWC_REG_SLUGS[t]}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                      color: '#1C1712',
+                                      fontWeight: 700,
+                                      textDecoration: 'underline',
+                                    }}
+                                  >
+                                    {LABELS[t]}
+                                  </Link>
+                                </React.Fragment>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </fieldset>
                     </div>
                   )}
-      
+
                   {regType === 'dance' && (
                     <div className="grp" data-for="dance">
                       <div className="field">
@@ -2572,7 +2665,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       </div>
                     </div>
                   )}
-      
+
                   {regType === 'band' && (
                     <div className="grp" data-for="band">
                       <div className="field">
@@ -2626,7 +2719,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       </div>
                     </div>
                   )}
-      
+
                   {regType === 'art' && (
                     <div className="grp" data-for="art">
                       <div className="field">
@@ -2665,7 +2758,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       </fieldset>
                     </div>
                   )}
-      
+
                   {regType === 'mic' && (
                     <div className="grp" data-for="mic">
                       <div className="field">
@@ -2740,7 +2833,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       </fieldset>
                     </div>
                   )}
-      
+
                   {regType === 'fashion' && (
                     <div className="grp" data-for="fashion">
                       <div className="field">
@@ -2786,7 +2879,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       </div>
                     </div>
                   )}
-      
+
                   {regType === 'creator' && (
                     <div className="grp" data-for="creator">
                       <div className="field">
@@ -2876,7 +2969,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       </div>
                     </div>
                   )}
-      
+
                   {regType === 'stall' && (
                     <div className="grp" data-for="stall">
                       <div className="field">
@@ -2960,7 +3053,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       </div>
                     </div>
                   )}
-      
+
                   {regType === 'brand' && (
                     <div className="grp" data-for="brand">
                       <div className="field">
@@ -2976,7 +3069,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       </div>
                     </div>
                   )}
-      
+
                   <label className="consent">
                     <input
                       type="checkbox"
@@ -2989,7 +3082,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       offers. (Optional)
                     </span>
                   </label>
-      
+
                   <div className="field">
                     <label htmlFor="f-note">Anything else? (optional)</label>
                     <textarea
@@ -2999,7 +3092,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       onChange={(e) => setFNote(e.target.value)}
                     />
                   </div>
-      
+
                   {fErr && (
                     <p className="err" id="f-err" role="alert">
                       {fErr}
@@ -3030,7 +3123,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       <span>Submitting your registration &amp; preparing your QR pass…</span>
                     </div>
                   )}
-      
+
                   <button
                     className="btn btn-solid"
                     type="submit"
@@ -3050,7 +3143,7 @@ export default function BrahmaputraWinterCarnivalSection({
                       'Continue'
                     )}
                   </button>
-      
+
                   {doneData && (
                     <div className="done" id="f-done">
                       {doneData.fee !== null && (
@@ -3076,7 +3169,7 @@ export default function BrahmaputraWinterCarnivalSection({
                           )}
                         </p>
                       )}
-      
+
                       <p id="f-step">
                         {doneData.payable ? (
                           doneData.payStatus === 'paid' ? (
@@ -3131,7 +3224,7 @@ export default function BrahmaputraWinterCarnivalSection({
                           </>
                         )}
                       </p>
-      
+
                       {doneData.payable && fErr && (
                         <p className="err" role="alert">
                           {fErr}
@@ -3154,21 +3247,21 @@ export default function BrahmaputraWinterCarnivalSection({
                               : `Pay ₹${doneData.total.toLocaleString('en-IN')} now`}
                           </button>
                         )}
-      
+
                       {doneData.payStatus === 'paid' && (
                         <p className="payok" id="f-paid">
                           <b>Payment received.</b> Payment ID {doneData.paidId}. Your
                           confirmation is on its way to {doneData.email}.
                         </p>
                       )}
-      
+
                       {doneData.payStatus === 'pending' && (
                         <p className="payok" id="f-paid">
                           <b>Payment done, verification pending.</b> Payment ID{' '}
                           {doneData.paidId}. Please WhatsApp us this ID.
                         </p>
                       )}
-      
+
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
                         {doneData.ticketId &&
                           (!doneData.fee || doneData.payStatus === 'paid') && (
@@ -3192,11 +3285,11 @@ export default function BrahmaputraWinterCarnivalSection({
                           {doneData.payStatus === 'paid'
                             ? 'Send confirmation on WhatsApp'
                             : doneData.payable
-                            ? 'Questions? WhatsApp us'
-                            : 'Send on WhatsApp'}
+                              ? 'Questions? WhatsApp us'
+                              : 'Send on WhatsApp'}
                         </a>
                       </div>
-      
+
                       <p className="note">
                         If WhatsApp doesn’t open, message us at{' '}
                         <span className="num" id="f-num">
@@ -3207,9 +3300,9 @@ export default function BrahmaputraWinterCarnivalSection({
                     </div>
                   )}
                 </form>
-                )}
-              </div>
+              )}
             </div>
+          </div>
         </main>
       )}
     </div>
