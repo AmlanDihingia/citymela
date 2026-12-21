@@ -1,39 +1,14 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { X, Loader2, ArrowLeft, Lock, ShieldCheck, CheckCircle2 } from 'lucide-react'
-
-type RegType =
-  | 'pass'
-  | 'dance'
-  | 'band'
-  | 'art'
-  | 'mic'
-  | 'fashion'
-  | 'creator'
-  | 'panja'
-  | 'photography'
-  | 'stall'
-  | 'brand'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Loader2, ArrowLeft, Lock, ShieldCheck, CheckCircle2 } from 'lucide-react'
+import { RegType, BWC_LABELS as LABELS, BWC_REG_SLUGS } from '@/lib/bwc-events'
 
 type AgeCat = 'Kids (under 10)' | 'Junior (10 to 17)' | 'Senior (18 and above)'
 type DanceFormat = 'Solo' | 'Duet' | 'Group'
 type StallSize = '5×10 ft' | '10×10 ft' | 'Brand activation'
-
-const LABELS: Record<RegType, string> = {
-  pass: 'Family Pass',
-  dance: 'Dance Competition',
-  band: 'Battle of the Bands',
-  art: 'Art Competition',
-  mic: 'Open Mic',
-  creator: 'City Mela Creator Challenge',
-  panja: 'Brahmaputra Panja Championship',
-  photography: 'Brahmaputra Sunset Photography',
-  fashion: 'Fashion Show (designer / brand)',
-  stall: 'Stall booking',
-  brand: 'Brand partnership',
-}
 
 // Online Razorpay Checkout enabled for paid competition and stall registrations
 const ONLINE_PAYMENTS_ENABLED = true
@@ -61,7 +36,14 @@ const NIGHTS = [
   { date: '3 Jan', title: 'Grand Finale: Champions Night', day: 'Sunday', big: true },
 ]
 
-export default function BrahmaputraWinterCarnivalSection() {
+export default function BrahmaputraWinterCarnivalSection({
+  standaloneFormType,
+  initialStallSize,
+}: {
+  standaloneFormType?: RegType
+  initialStallSize?: StallSize
+} = {}) {
+  const router = useRouter()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const heroRef = useRef<HTMLElement | null>(null)
   const regRef = useRef<HTMLElement | null>(null)
@@ -121,7 +103,7 @@ export default function BrahmaputraWinterCarnivalSection() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   // Registration form state
-  const [regType, setRegType] = useState<RegType>('pass')
+  const [regType, setRegType] = useState<RegType>(standaloneFormType ?? 'pass')
   const [fName, setFName] = useState('')
   const [fPhone, setFPhone] = useState('')
   const [fEmail, setFEmail] = useState('')
@@ -163,7 +145,7 @@ export default function BrahmaputraWinterCarnivalSection() {
   const [photoHandle, setPhotoHandle] = useState('')
 
   const [sName, setSName] = useState('')
-  const [sSize, setSSize] = useState<StallSize>('5×10 ft')
+  const [sSize, setSSize] = useState<StallSize>(initialStallSize ?? '5×10 ft')
   const [sDays, setSDays] = useState('7')
   const [sStart, setSStart] = useState('28 Dec')
   const [sSell, setSSell] = useState('')
@@ -341,7 +323,7 @@ export default function BrahmaputraWinterCarnivalSection() {
 
   // Lock body scroll and close on Escape when modal is open
   useEffect(() => {
-    if (!modalOpen) return
+    if (standaloneFormType || !modalOpen) return
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKeyDown = (e: KeyboardEvent) => {
@@ -352,29 +334,21 @@ export default function BrahmaputraWinterCarnivalSection() {
       document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [modalOpen])
+  }, [modalOpen, standaloneFormType])
 
-  // Pick a registration type (from cards/buttons), open modal & reset done/err state
+  // Pick a registration type (from cards/buttons) and redirect to its dedicated route page
   const handlePick = (
     type: RegType,
     stallSize?: StallSize,
     e?: React.MouseEvent
   ) => {
     if (e) e.preventDefault()
-    setRegType(type)
-    if (stallSize) setSSize(stallSize)
-    setDoneData(null)
-    setFErr('')
-    setModalOpen(true)
-    setTimeout(() => {
-      modalBodyRef.current?.scrollTo({ top: 0 })
-    }, 20)
-  }
-
-  const switchRegType = (type: RegType) => {
-    setRegType(type)
-    setDoneData(null)
-    setFErr('')
+    const basePath = `/register/${BWC_REG_SLUGS[type]}`
+    const target =
+      type === 'stall' && stallSize
+        ? `${basePath}?size=${encodeURIComponent(stallSize)}`
+        : basePath
+    router.push(target)
   }
 
   // Copy contact helper
@@ -838,6 +812,8 @@ export default function BrahmaputraWinterCarnivalSection() {
       className={`bwc-section${jsActive ? ' bwc-js' : ''}${ready ? ' bwc-ready' : ''}`}
       style={{ overflowX: 'hidden' }}
     >
+      {!standaloneFormType && (
+      <>
       {/* Top Sub-bar */}
       <div className="bar">
         <div className="wrap">
@@ -1922,52 +1898,60 @@ export default function BrahmaputraWinterCarnivalSection() {
           </div>
         </div>
       </footer>
-      {/* ================= POPUP REGISTRATION MODAL ================= */}
-      {mounted &&
-        modalOpen &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="bwc-section"
-            onClick={() => setModalOpen(false)}
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              width: "100vw",
-              height: "100vh",
-              zIndex: 999999,
-              background: "rgba(28, 23, 18, 0.78)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "16px",
-              boxSizing: "border-box",
-            }}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
+      </>
+      )}
+      {/* ================= STANDALONE REGISTRATION ROUTE ================= */}
+      {standaloneFormType && (
+        <main
+          key={regType}
+          className="bwc-section"
+          style={{
+            minHeight: "100vh",
+            background: "linear-gradient(180deg, #F6EFE2 0%, #EFE4CF 100%)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "flex-start",
+            padding: "28px 16px 64px",
+            boxSizing: "border-box",
+          }}
+        >
+          <div style={{ width: "100%", maxWidth: 620, marginBottom: 14 }}>
+            <Link
+              href="/"
               style={{
-                background: "var(--cream)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 13.5,
+                fontWeight: 700,
                 color: "var(--ink)",
-                borderRadius: 16,
-                border: "2px solid var(--ink)",
-                boxShadow: "0 25px 60px rgba(0, 0, 0, 0.55), 8px 8px 0 var(--maroon)",
-                width: "100%",
-                maxWidth: 600,
-                maxHeight: "min(90vh, 760px)",
-                display: "flex",
-                flexDirection: "column",
-                overflow: "hidden",
-                position: "relative",
+                textDecoration: "none",
+                padding: "6px 12px",
+                borderRadius: 8,
+                background: "rgba(255,255,255,0.7)",
+                border: "1.5px solid var(--ink)",
               }}
             >
+              <ArrowLeft size={15} />
+              Back to Brahmaputra Winter Carnival
+            </Link>
+          </div>
+          <div
+            style={{
+              background: "var(--cream)",
+              color: "var(--ink)",
+              borderRadius: 16,
+              border: "2px solid var(--ink)",
+              boxShadow: "0 25px 60px rgba(0, 0, 0, 0.55), 8px 8px 0 var(--maroon)",
+              width: "100%",
+              maxWidth: 620,
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              position: "relative",
+            }}
+          >
               {/* Fixed Modal Header */}
               <div
                 style={{
@@ -2006,26 +1990,6 @@ export default function BrahmaputraWinterCarnivalSection() {
                     Sati Radhika Shanti Udyan, Uzan Bazar Riverfront, Guwahati
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  aria-label="Close registration modal"
-                  style={{
-                    background: "rgba(255, 255, 255, 0.18)",
-                    border: "1.5px solid rgba(255,255,255,0.35)",
-                    color: "#fff",
-                    width: 36,
-                    height: 36,
-                    borderRadius: "50%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    flexShrink: 0,
-                  }}
-                >
-                  <X size={20} />
-                </button>
               </div>
 
               {/* Scrollable Modal Body */}
@@ -2033,7 +1997,7 @@ export default function BrahmaputraWinterCarnivalSection() {
                 ref={modalBodyRef}
                 style={{
                   flex: "1 1 auto",
-                  overflowY: "auto",
+                  overflowY: standaloneFormType ? "visible" : "auto",
                   WebkitOverflowScrolling: "touch",
                   padding: "22px 24px 28px",
                 }}
@@ -2464,43 +2428,6 @@ export default function BrahmaputraWinterCarnivalSection() {
                   </div>
                 ) : (
                 <form id="lead" onSubmit={handleSubmit} noValidate style={{ background: "transparent", border: 0, borderRadius: 0, padding: 0, boxShadow: "none" }}>
-                  <fieldset className="field">
-                    <legend>I want to register for</legend>
-                    <div className="chips">
-                      {(Object.keys(LABELS) as RegType[]).map((t) => (
-                        <label className="chip" key={t}>
-                          <input
-                            type="radio"
-                            name="type"
-                            id={`t-${t}`}
-                            value={t}
-                            checked={regType === t}
-                            onChange={() => switchRegType(t)}
-                          />
-                          <span>
-                            {t === 'art'
-                              ? 'Art'
-                              : t === 'band'
-                              ? 'Battle of the Bands'
-                              : t === 'dance'
-                              ? 'Dance'
-                              : t === 'fashion'
-                              ? 'Fashion Show'
-                              : t === 'creator'
-                              ? 'Creator Challenge'
-                              : t === 'panja'
-                              ? 'Panja Championship'
-                              : t === 'photography'
-                              ? 'Sunset Photography'
-                              : t === 'stall'
-                              ? 'Stall'
-                              : LABELS[t]}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-      
                   <div className="field">
                     <label htmlFor="f-name">Contact person’s name</label>
                     <input
@@ -3283,9 +3210,8 @@ export default function BrahmaputraWinterCarnivalSection() {
                 )}
               </div>
             </div>
-          </div>,
-          document.body
-        )}
+        </main>
+      )}
     </div>
   )
 }
