@@ -25,6 +25,15 @@ const WA_DEFAULT = '919181051445'
 const WA_BRAND = '919051116151'
 const STALL_GST = 0.18
 
+const AGE_INDEX_MAP: Record<string, number> = { Kids: 0, Junior: 1, Senior: 2 }
+const DANCE_FEE_TABLE: Record<DanceFormat, [number, number, number]> = {
+  Solo: [99, 149, 199],
+  Duet: [129, 179, 229],
+  Group: [149, 199, 249],
+}
+const SINGLE_AGE_FEES: [number, number, number] = [99, 149, 199]
+const getAgeIndex = (cat: AgeCat) => AGE_INDEX_MAP[cat.split(' ')[0]] ?? 0
+
 const NIGHTS = [
   { date: '28 Dec', title: 'Opening Day + Art Competition', day: 'Monday', big: false },
   { date: '29 Dec', title: 'Dance Competitions', day: 'Tuesday', big: false },
@@ -464,7 +473,6 @@ export default function BrahmaputraWinterCarnivalSection({
       subjectTitle = `Photography: ${name}`
     }
     if (regType === 'zumba') {
-      if (!zumbaAge.trim()) return fail('Add your age.', zumbaAgeRef)
       lines.push('Session: The last workout of 2026', `Age: ${zumbaAge.trim()}`)
       subjectTitle = `Zumba: ${name}`
     }
@@ -488,20 +496,37 @@ export default function BrahmaputraWinterCarnivalSection({
     setFErr('')
 
     // Calculate fees matching brahmaputra-winter-carnival.html exact pricing
-    const ageIdxMap: Record<string, number> = { Kids: 0, Junior: 1, Senior: 2 }
-    const ag = (cat: AgeCat) => ageIdxMap[cat.split(' ')[0]] ?? 0
-
     let fee: number | null = null
-    if (regType === 'dance') {
-      const F: Record<DanceFormat, [number, number, number]> = {
-        Solo: [99, 149, 199],
-        Duet: [129, 179, 229],
-        Group: [149, 199, 249],
+    if (regType === 'pass') {
+      let addonFee = 0
+      const addonSummaryParts: string[] = []
+      for (const t of pAddons) {
+        if (t === 'dance') {
+          const df = DANCE_FEE_TABLE[dFormat][getAgeIndex(dAge)]
+          addonFee += df
+          addonSummaryParts.push(`${LABELS[t]} (${dFormat}, ${dAge}): ₹${df}`)
+        } else if (t === 'art') {
+          const af = SINGLE_AGE_FEES[getAgeIndex(aAge)]
+          addonFee += af
+          addonSummaryParts.push(`${LABELS[t]} (${aAge}): ₹${af}`)
+        } else if (t === 'mic') {
+          const mf = SINGLE_AGE_FEES[getAgeIndex(mAge)]
+          addonFee += mf
+          addonSummaryParts.push(`${LABELS[t]} (${mAge}): ₹${mf}`)
+        } else {
+          addonSummaryParts.push(`${LABELS[t]}: Free`)
+        }
       }
-      fee = F[dFormat][ag(dAge)]
+      if (addonSummaryParts.length > 0) {
+        lines.push(`Add-on breakdown: ${addonSummaryParts.join('; ')}`)
+      }
+      fee = addonFee
     }
-    if (regType === 'art') fee = [99, 149, 199][ag(aAge)]
-    if (regType === 'mic') fee = [99, 149, 199][ag(mAge)]
+    if (regType === 'dance') {
+      fee = DANCE_FEE_TABLE[dFormat][getAgeIndex(dAge)]
+    }
+    if (regType === 'art') fee = SINGLE_AGE_FEES[getAgeIndex(aAge)]
+    if (regType === 'mic') fee = SINGLE_AGE_FEES[getAgeIndex(mAge)]
     if (regType === 'band') fee = 1500
     if (regType === 'creator' || regType === 'panja' || regType === 'photography' || regType === 'zumba') fee = 0
     if (regType === 'stall') {
@@ -520,11 +545,20 @@ export default function BrahmaputraWinterCarnivalSection({
     }
 
     if (fee !== null) {
-      const fl = regType === 'stall' ? 'Stall fee' : 'Registration fee'
+      const fl =
+        regType === 'stall'
+          ? 'Stall fee'
+          : regType === 'pass'
+            ? 'Total (Family Pass + Add-ons)'
+            : 'Registration fee'
       lines.push(`${fl}: ${fee ? `₹${fee}` : 'Free'}`)
     }
 
-    const payable = Boolean(ONLINE_PAYMENTS_ENABLED && fee && ONLINE_PAYABLE[regType])
+    const payable = Boolean(
+      ONLINE_PAYMENTS_ENABLED &&
+      fee &&
+      (ONLINE_PAYABLE[regType] || (regType === 'pass' && fee > 0))
+    )
     const gst = regType === 'stall' && payable && fee ? Math.round(fee * STALL_GST) : 0
     const total = (fee || 0) + gst
 
@@ -620,10 +654,14 @@ export default function BrahmaputraWinterCarnivalSection({
 
     setTimeout(() => {
       if (payable) {
-        modalBodyRef.current?.scrollTo({
-          top: 0,
-          behavior: 'smooth',
-        })
+        if (standaloneFormType) {
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        } else {
+          modalBodyRef.current?.scrollTo({
+            top: 0,
+            behavior: 'smooth',
+          })
+        }
         payBtnRef.current?.focus()
       } else {
         modalBodyRef.current?.scrollTo({
@@ -1554,15 +1592,15 @@ export default function BrahmaputraWinterCarnivalSection({
                               ? "Dance Competition"
                               : t === "creator"
                                 ? "Creator Challenge"
-                                  : t === "panja"
-                                    ? "Panja Championship"
-                                    : t === "photography"
-                                      ? "Sunset Photography"
-                                      : t === "zumba"
-                                        ? "Zumba (Last Workout of 2026)"
-                                        : t === "stall"
-                                          ? "Book a Stall"
-                                          : LABELS[t]}
+                                : t === "panja"
+                                  ? "Panja Championship"
+                                  : t === "photography"
+                                    ? "Sunset Photography"
+                                    : t === "zumba"
+                                      ? "Zumba (Last Workout of 2026)"
+                                      : t === "stall"
+                                        ? "Book a Stall"
+                                        : LABELS[t]}
                       </button>
                     ))}
                   </div>
@@ -2506,20 +2544,24 @@ export default function BrahmaputraWinterCarnivalSection({
                             )
                             .map((t) => {
                               const checked = pAddons.includes(t)
+                              const priceHint =
+                                t === 'dance' || t === 'art' || t === 'mic'
+                                  ? ' · ₹99+'
+                                  : ' · Free'
                               const shortLabel =
                                 t === 'art'
                                   ? 'Art'
                                   : t === 'dance'
-                                  ? 'Dance'
-                                  : t === 'creator'
-                                  ? 'Creator Challenge'
-                                  : t === 'panja'
-                                  ? 'Panja Championship'
-                                  : t === 'photography'
-                                  ? 'Sunset Photography'
-                                  : t === 'zumba'
-                                  ? 'Zumba (Last workout of 2026)'
-                                  : LABELS[t]
+                                    ? 'Dance'
+                                    : t === 'creator'
+                                      ? 'Creator Challenge'
+                                      : t === 'panja'
+                                        ? 'Panja Championship'
+                                        : t === 'photography'
+                                          ? 'Sunset Photography'
+                                          : t === 'zumba'
+                                            ? 'Zumba (Last workout of 2026)'
+                                            : LABELS[t]
                               return (
                                 <label className="chip" key={t}>
                                   <input
@@ -2529,49 +2571,213 @@ export default function BrahmaputraWinterCarnivalSection({
                                     checked={checked}
                                     onChange={() => togglePassAddon(t)}
                                   />
-                                  <span>{shortLabel}</span>
+                                  <span>
+                                    {shortLabel}
+                                    <span style={{ opacity: 0.72, fontSize: '0.9em' }}>
+                                      {priceHint}
+                                    </span>
+                                  </span>
                                 </label>
                               )
                             })}
                         </div>
-                        {pAddons.length > 0 && (
+                        {/* Paid add-on category selectors */}
+                        {pAddons.includes('dance') && (
                           <div
                             style={{
-                              marginTop: 10,
-                              padding: '10px 12px',
+                              marginTop: 12,
+                              padding: '12px 14px',
                               borderRadius: 10,
-                              background: 'rgba(176, 121, 14, 0.08)',
-                              border: '1px solid rgba(176, 121, 14, 0.35)',
-                              fontSize: 12.5,
-                              color: '#1C1712',
-                              lineHeight: 1.5,
+                              background: '#fff',
+                              border: '1.5px solid rgba(28, 23, 18, 0.2)',
                             }}
                           >
-                            <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                              Added ({pAddons.length}): {pAddons.map((t) => LABELS[t]).join(', ')}
+                            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, color: '#1C1712' }}>
+                              Dance Competition — ₹{DANCE_FEE_TABLE[dFormat][getAgeIndex(dAge)]}
                             </div>
-                            <div style={{ color: '#5A4E40' }}>
-                              We’ll save these with your Family Pass. You can also complete individual registrations directly:{' '}
-                              {pAddons.map((t, idx) => (
-                                <React.Fragment key={t}>
-                                  {idx > 0 && ' · '}
-                                  <Link
-                                    href={`/register/${BWC_REG_SLUGS[t]}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    style={{
-                                      color: '#1C1712',
-                                      fontWeight: 700,
-                                      textDecoration: 'underline',
-                                    }}
-                                  >
-                                    {LABELS[t]}
-                                  </Link>
-                                </React.Fragment>
+                            <div className="chips" style={{ marginBottom: 8 }}>
+                              {(['Solo', 'Duet', 'Group'] as DanceFormat[]).map((fmt) => (
+                                <label className="chip" key={`p-d-fmt-${fmt}`}>
+                                  <input
+                                    type="radio"
+                                    name="p-d-format"
+                                    value={fmt}
+                                    checked={dFormat === fmt}
+                                    onChange={() => setDFormat(fmt)}
+                                  />
+                                  <span>{fmt}</span>
+                                </label>
+                              ))}
+                            </div>
+                            <div className="chips">
+                              {(
+                                [
+                                  { v: 'Kids (under 10)', l: 'Kids · under 10' },
+                                  { v: 'Junior (10 to 17)', l: 'Junior · 10 to 17' },
+                                  { v: 'Senior (18 and above)', l: 'Senior · 18+' },
+                                ] as { v: AgeCat; l: string }[]
+                              ).map((cat) => (
+                                <label className="chip" key={`p-d-age-${cat.v}`}>
+                                  <input
+                                    type="radio"
+                                    name="p-d-age"
+                                    value={cat.v}
+                                    checked={dAge === cat.v}
+                                    onChange={() => setDAge(cat.v)}
+                                  />
+                                  <span>{cat.l}</span>
+                                </label>
                               ))}
                             </div>
                           </div>
                         )}
+                        {pAddons.includes('art') && (
+                          <div
+                            style={{
+                              marginTop: 10,
+                              padding: '12px 14px',
+                              borderRadius: 10,
+                              background: '#fff',
+                              border: '1.5px solid rgba(28, 23, 18, 0.2)',
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, color: '#1C1712' }}>
+                              Art Competition — ₹{SINGLE_AGE_FEES[getAgeIndex(aAge)]}
+                            </div>
+                            <div className="chips">
+                              {(
+                                [
+                                  { v: 'Kids (under 10)', l: 'Kids · under 10' },
+                                  { v: 'Junior (10 to 17)', l: 'Junior · 10 to 17' },
+                                  { v: 'Senior (18 and above)', l: 'Senior · 18+' },
+                                ] as { v: AgeCat; l: string }[]
+                              ).map((cat) => (
+                                <label className="chip" key={`p-a-age-${cat.v}`}>
+                                  <input
+                                    type="radio"
+                                    name="p-a-age"
+                                    value={cat.v}
+                                    checked={aAge === cat.v}
+                                    onChange={() => setAAge(cat.v)}
+                                  />
+                                  <span>{cat.l}</span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {pAddons.includes('mic') && (
+                          <div
+                            style={{
+                              marginTop: 10,
+                              padding: '12px 14px',
+                              borderRadius: 10,
+                              background: '#fff',
+                              border: '1.5px solid rgba(28, 23, 18, 0.2)',
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, color: '#1C1712' }}>
+                              Open Mic — ₹{SINGLE_AGE_FEES[getAgeIndex(mAge)]}
+                            </div>
+                            <div className="chips">
+                              {(
+                                [
+                                  { v: 'Kids (under 10)', l: 'Kids · under 10' },
+                                  { v: 'Junior (10 to 17)', l: 'Junior · 10 to 17' },
+                                  { v: 'Senior (18 and above)', l: 'Senior · 18+' },
+                                ] as { v: AgeCat; l: string }[]
+                              ).map((cat) => (
+                                <label className="chip" key={`p-m-age-${cat.v}`}>
+                                  <input
+                                    type="radio"
+                                    name="p-m-age"
+                                    value={cat.v}
+                                    checked={mAge === cat.v}
+                                    onChange={() => setMAge(cat.v)}
+                                  />
+                                  <span>{cat.l}</span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {pAddons.length > 0 && (() => {
+                          const danceFee = pAddons.includes('dance')
+                            ? DANCE_FEE_TABLE[dFormat][getAgeIndex(dAge)]
+                            : 0
+                          const artFee = pAddons.includes('art')
+                            ? SINGLE_AGE_FEES[getAgeIndex(aAge)]
+                            : 0
+                          const micFee = pAddons.includes('mic')
+                            ? SINGLE_AGE_FEES[getAgeIndex(mAge)]
+                            : 0
+                          const totalAddonFee = danceFee + artFee + micFee
+                          return (
+                            <div
+                              style={{
+                                marginTop: 12,
+                                padding: '12px 14px',
+                                borderRadius: 10,
+                                background: 'rgba(176, 121, 14, 0.08)',
+                                border: '1px solid rgba(176, 121, 14, 0.35)',
+                                fontSize: 12.5,
+                                color: '#1C1712',
+                                lineHeight: 1.55,
+                              }}
+                            >
+                              <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                                Family Pass (Free) + {pAddons.length} Add-on{pAddons.length > 1 ? 's' : ''}
+                              </div>
+                              <ul style={{ margin: '0 0 6px', paddingLeft: 18 }}>
+                                {pAddons.map((t) => {
+                                  const itemFee =
+                                    t === 'dance'
+                                      ? danceFee
+                                      : t === 'art'
+                                        ? artFee
+                                        : t === 'mic'
+                                          ? micFee
+                                          : 0
+                                  const itemDetail =
+                                    t === 'dance'
+                                      ? ` (${dFormat}, ${dAge})`
+                                      : t === 'art'
+                                        ? ` (${aAge})`
+                                        : t === 'mic'
+                                          ? ` (${mAge})`
+                                          : ''
+                                  return (
+                                    <li key={t}>
+                                      {LABELS[t]}
+                                      {itemDetail} —{' '}
+                                      <b>{itemFee > 0 ? `₹${itemFee}` : 'Free'}</b>
+                                    </li>
+                                  )
+                                })}
+                              </ul>
+                              <div
+                                style={{
+                                  borderTop: '1px dashed rgba(28, 23, 18, 0.25)',
+                                  paddingTop: 6,
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  fontWeight: 800,
+                                  fontSize: 13.5,
+                                }}
+                              >
+                                <span>Total Payable</span>
+                                <span>
+                                  {totalAddonFee > 0 ? `₹${totalAddonFee.toLocaleString('en-IN')}` : 'Free'}
+                                </span>
+                              </div>
+                              <div style={{ marginTop: 4, color: '#5A4E40', fontSize: 12 }}>
+                                {totalAddonFee > 0
+                                  ? 'Click below to proceed to the secure Razorpay payment page.'
+                                  : 'No payment required — you’ll go straight to your QR pass.'}
+                              </div>
+                            </div>
+                          )
+                        })()}
                       </fieldset>
                     </div>
                   )}
@@ -2914,7 +3120,6 @@ export default function BrahmaputraWinterCarnivalSection({
                   {regType === 'zumba' && (
                     <div className="grp" data-for="zumba">
                       <p className="note" style={{ marginTop: 0, marginBottom: 12, fontWeight: 700, color: '#1C1712' }}>
-                        The last workout of 2026 — Free riverside Zumba session.
                       </p>
                       <div className="field">
                         <label htmlFor="zumba-age">Age</label>
@@ -3100,7 +3305,13 @@ export default function BrahmaputraWinterCarnivalSection({
                         <Loader2 className="w-4 h-4 animate-spin" />
                         <span>Submitting…</span>
                       </>
-                    ) : (
+                    ) : regType === 'pass' && pAddons.length > 0 ? (() => {
+                      const t =
+                        (pAddons.includes('dance') ? DANCE_FEE_TABLE[dFormat][getAgeIndex(dAge)] : 0) +
+                        (pAddons.includes('art') ? SINGLE_AGE_FEES[getAgeIndex(aAge)] : 0) +
+                        (pAddons.includes('mic') ? SINGLE_AGE_FEES[getAgeIndex(mAge)] : 0)
+                      return t > 0 ? `Proceed to Pay ₹${t.toLocaleString('en-IN')}` : 'Continue'
+                    })() : (
                       'Continue'
                     )}
                   </button>
