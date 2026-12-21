@@ -18,7 +18,6 @@ const ONLINE_PAYABLE: Partial<Record<RegType, boolean>> = {
   band: true,
   art: true,
   mic: true,
-  fashion: true,
   stall: true,
 }
 
@@ -32,7 +31,7 @@ const NIGHTS = [
   { date: '30 Dec', title: 'Battle of the Bands', day: 'Wednesday', big: false },
   { date: '31 Dec', title: 'New Year’s Eve Countdown', day: 'Thursday', big: true },
   { date: '1 Jan', title: 'Family Day', day: 'Friday', big: false },
-  { date: '2 Jan', title: 'Fashion Show', day: 'Saturday', big: false },
+  { date: '2 Jan', title: 'Music & Culture Night', day: 'Saturday', big: false },
   { date: '3 Jan', title: 'Grand Finale: Champions Night', day: 'Sunday', big: true },
 ]
 
@@ -55,8 +54,6 @@ export default function BrahmaputraWinterCarnivalSection({
   const bLinkRef = useRef<HTMLInputElement | null>(null)
   const aNameRef = useRef<HTMLInputElement | null>(null)
   const mNameRef = useRef<HTMLInputElement | null>(null)
-  const xNameRef = useRef<HTMLInputElement | null>(null)
-  const xLinkRef = useRef<HTMLInputElement | null>(null)
   const cHandleRef = useRef<HTMLInputElement | null>(null)
   const panjaAgeRef = useRef<HTMLInputElement | null>(null)
   const photoAgeRef = useRef<HTMLInputElement | null>(null)
@@ -139,10 +136,6 @@ export default function BrahmaputraWinterCarnivalSection({
   const [mAge, setMAge] = useState<AgeCat>('Kids (under 10)')
   const [mAct, setMAct] = useState('Singing')
   const [mDay, setMDay] = useState('28 Dec')
-
-  const [xName, setXName] = useState('')
-  const [xType, setXType] = useState('Designer label')
-  const [xLink, setXLink] = useState('')
 
   const [cHandle, setCHandle] = useState('')
   const [cFoll, setCFoll] = useState('')
@@ -451,18 +444,6 @@ export default function BrahmaputraWinterCarnivalSection({
       )
       subjectTitle = `Open Mic: ${mName.trim()}`
     }
-    if (regType === 'fashion') {
-      if (!xName.trim()) return fail('Add your label or brand name.', xNameRef)
-      if (!xLink.trim()) {
-        return fail('Add a link to your collection so we can select you.', xLinkRef)
-      }
-      lines.push(
-        `Label / brand: ${xName.trim()}`,
-        `Type: ${xType}`,
-        `Collection: ${xLink.trim()}`
-      )
-      subjectTitle = `Fashion: ${xName.trim()}`
-    }
     if (regType === 'creator') {
       if (!cHandle.trim()) return fail('Add your Instagram handle.', cHandleRef)
       lines.push(`Instagram: ${cHandle.trim()}`)
@@ -518,7 +499,7 @@ export default function BrahmaputraWinterCarnivalSection({
     }
     if (regType === 'art') fee = [99, 149, 199][ag(aAge)]
     if (regType === 'mic') fee = [99, 149, 199][ag(mAge)]
-    if (regType === 'band' || regType === 'fashion') fee = 1500
+    if (regType === 'band') fee = 1500
     if (regType === 'creator' || regType === 'panja' || regType === 'photography' || regType === 'zumba') fee = 0
     if (regType === 'stall') {
       const dd = Number(sDays)
@@ -854,8 +835,11 @@ export default function BrahmaputraWinterCarnivalSection({
               </nav>
               <a
                 className="navcta"
-                href="#register"
-                onClick={(e) => handlePick('pass', undefined, e)}
+                href="#you"
+                onClick={(e) => {
+                  e.preventDefault()
+                  document.getElementById('you')?.scrollIntoView({ behavior: 'smooth' })
+                }}
               >
                 Register <span aria-hidden="true">→</span>
               </a>
@@ -1003,7 +987,7 @@ export default function BrahmaputraWinterCarnivalSection({
           </a>
 
           {/* Place for everyone */}
-          <section className="sec alt" aria-labelledby="you-h">
+          <section className="sec alt" id="you" aria-labelledby="you-h" style={{ scrollMarginTop: 72 }}>
             <div className="wrap">
               <div className="sec-head">
                 <span className="label">A carnival for everyone</span>
@@ -1054,14 +1038,6 @@ export default function BrahmaputraWinterCarnivalSection({
                 >
                   <span className="who">Singers, poets, comics</span>
                   <b>Open Mic, every day</b>
-                </a>
-                <a
-                  className="card link"
-                  href="#register"
-                  onClick={(e) => handlePick('fashion', undefined, e)}
-                >
-                  <span className="who">Designers &amp; labels</span>
-                  <b>Fashion Show</b>
                 </a>
                 <a
                   className="card link"
@@ -1275,31 +1251,6 @@ export default function BrahmaputraWinterCarnivalSection({
                     onClick={(e) => handlePick('mic', undefined, e)}
                   >
                     Register for Open Mic
-                  </a>
-                </article>
-
-                <article className="card comp hot">
-                  <div className="ch">
-                    <h3>Fashion Show</h3>
-                    <span className="date">2 Jan</span>
-                  </div>
-                  <p>
-                    For designers and brands. Show your collection on the runway by
-                    the river. Designer labels, handloom, streetwear and kidswear
-                    welcome.
-                  </p>
-                  <p className="note">
-                    <b>Only 10 designers or brands.</b> Selected from the work you send.
-                  </p>
-                  <p className="fee">
-                    <span>Entry fee</span> ₹1,500 per label
-                  </p>
-                  <a
-                    className="btn btn-solid sm"
-                    href="#register"
-                    onClick={(e) => handlePick('fashion', undefined, e)}
-                  >
-                    Register your label
                   </a>
                 </article>
 
@@ -1551,8 +1502,8 @@ export default function BrahmaputraWinterCarnivalSection({
                 <span className="label">Register</span>
                 <h2 id="reg-h">Be part of it</h2>
                 <p className="voice">
-                  One form for everything: Family Pass, competitions, the fashion
-                  show, stalls and brands.
+                  Dedicated registration forms for everything: Family Pass,
+                  competitions, stalls and brands.
                 </p>
                 <p>
                   Your details go to the City Mela team on WhatsApp. We’ll email your
@@ -1598,10 +1549,8 @@ export default function BrahmaputraWinterCarnivalSection({
                             ? "Battle of the Bands"
                             : t === "dance"
                               ? "Dance Competition"
-                              : t === "fashion"
-                                ? "Fashion Show"
-                                : t === "creator"
-                                  ? "Creator Challenge"
+                              : t === "creator"
+                                ? "Creator Challenge"
                                   : t === "panja"
                                     ? "Panja Championship"
                                     : t === "photography"
@@ -1726,10 +1675,10 @@ export default function BrahmaputraWinterCarnivalSection({
                 </p>
               </details>
               <details>
-                <summary>How many bands and designers can take part?</summary>
+                <summary>How many bands can take part?</summary>
                 <p>
-                  Ten bands in the Battle of the Bands and ten designers or brands in
-                  the Fashion Show, selected from the work you send when you register.
+                  Ten bands in the Battle of the Bands, selected from the work you
+                  send when you register.
                 </p>
               </details>
               <details>
@@ -1747,9 +1696,9 @@ export default function BrahmaputraWinterCarnivalSection({
                   Yes, for competitions. Kids (under 10): ₹99 single, ₹129 duet, ₹149
                   group. Junior (10 to 17): ₹149, ₹179, ₹199. Senior (18 and above):
                   ₹199, ₹229, ₹249. Art and Open Mic use the single rate. Battle of the
-                  Bands is ₹1,500 per band and the Fashion Show is ₹1,500 per label.
-                  The Creator Challenge and the Family Pass are free. We’ll send
-                  payment details on WhatsApp after you register.
+                  Bands is ₹1,500 per band. The Creator Challenge, Zumba and the Family
+                  Pass are free. We’ll send payment details on WhatsApp after you
+                  register.
                 </p>
               </details>
               <details>
@@ -1821,8 +1770,7 @@ export default function BrahmaputraWinterCarnivalSection({
                   </p>
                   <p>
                     <b>Competition entry fees</b> are non-refundable once paid. Battle
-                    of the Bands and Fashion Show fees are collected only after you
-                    are shortlisted.
+                    of the Bands fees are collected only after you are shortlisted.
                   </p>
                   <p>
                     <b>Stalls:</b> cancellations requested in writing by 15 December
@@ -2542,22 +2490,24 @@ export default function BrahmaputraWinterCarnivalSection({
                       <fieldset className="field">
                         <legend>Event add-ons (optional)</legend>
                         <p className="note" style={{ marginTop: 0, marginBottom: 8 }}>
-                          Want to join any events, competitions, or book a stall along with your Family Pass? Select all that apply.
+                          Want to join any events or competitions along with your Family Pass? Select all that apply.
                         </p>
                         <div className="chips">
                           {(Object.keys(LABELS) as RegType[])
-                            .filter((t) => t !== 'pass')
+                            .filter(
+                              (t) =>
+                                t !== 'pass' &&
+                                t !== 'band' &&
+                                t !== 'stall' &&
+                                t !== 'brand'
+                            )
                             .map((t) => {
                               const checked = pAddons.includes(t)
                               const shortLabel =
                                 t === 'art'
                                   ? 'Art'
-                                  : t === 'band'
-                                  ? 'Battle of the Bands'
                                   : t === 'dance'
                                   ? 'Dance'
-                                  : t === 'fashion'
-                                  ? 'Fashion Show'
                                   : t === 'creator'
                                   ? 'Creator Challenge'
                                   : t === 'panja'
@@ -2566,8 +2516,6 @@ export default function BrahmaputraWinterCarnivalSection({
                                   ? 'Sunset Photography'
                                   : t === 'zumba'
                                   ? 'Zumba (Last workout of 2026)'
-                                  : t === 'stall'
-                                  ? 'Stall'
                                   : LABELS[t]
                               return (
                                 <label className="chip" key={t}>
@@ -2867,52 +2815,6 @@ export default function BrahmaputraWinterCarnivalSection({
                           )}
                         </div>
                       </fieldset>
-                    </div>
-                  )}
-
-                  {regType === 'fashion' && (
-                    <div className="grp" data-for="fashion">
-                      <div className="field">
-                        <label htmlFor="x-name">Designer or brand name</label>
-                        <input
-                          ref={xNameRef}
-                          id="x-name"
-                          type="text"
-                          placeholder="Enter designer or brand name"
-                          value={xName}
-                          onChange={(e) => setXName(e.target.value)}
-                        />
-                      </div>
-                      <fieldset className="field">
-                        <legend>Type</legend>
-                        <div className="chips">
-                          {['Designer label', 'Handloom', 'Streetwear', 'Kidswear', 'Other'].map(
-                            (tp) => (
-                              <label className="chip" key={tp}>
-                                <input
-                                  type="radio"
-                                  name="x-type"
-                                  value={tp}
-                                  checked={xType === tp}
-                                  onChange={() => setXType(tp)}
-                                />
-                                <span>{tp}</span>
-                              </label>
-                            )
-                          )}
-                        </div>
-                      </fieldset>
-                      <div className="field">
-                        <label htmlFor="x-link">Instagram or website</label>
-                        <input
-                          ref={xLinkRef}
-                          id="x-link"
-                          type="text"
-                          placeholder="Paste Instagram or website link"
-                          value={xLink}
-                          onChange={(e) => setXLink(e.target.value)}
-                        />
-                      </div>
                     </div>
                   )}
 
@@ -3228,7 +3130,7 @@ export default function BrahmaputraWinterCarnivalSection({
                               confirmation comes by email and WhatsApp.
                             </>
                           )
-                        ) : doneData.type === 'band' || doneData.type === 'fashion' ? (
+                        ) : doneData.type === 'band' ? (
                           <>
                             <b>One last step.</b> Send your registration on WhatsApp. If
                             you are shortlisted, we’ll send a payment link.
