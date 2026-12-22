@@ -912,6 +912,325 @@ export type EmailSendResult = {
   customerError?: string
 }
 
+export type CustomerPassEmailResult = {
+  sent: boolean
+  to: string
+  sentCount: number
+  totalCount: number
+  subjects: string[]
+  error?: string
+}
+
+export type CustomEmailPayload = {
+  to: string
+  subject: string
+  message: string
+  recipientName?: string
+  ticketId?: string
+  festivalName?: string
+  includePassLink?: boolean
+}
+
+export type CustomEmailResult = {
+  sent: boolean
+  to: string
+  resendId?: string
+  error?: string
+}
+
+function getCustomerEmailSubject(data: ApplicationPayload, ticketId: string): string {
+  const isBwc = isBwcType(data)
+  const isChristmas = isChristmasTownType(data)
+  const isFamily = isFamilyPassType(data)
+  const isSchool = isSchoolType(data)
+  const isActivity = isActivityType(data)
+  const isVisitor = isVisitorType(data)
+
+  return isBwc
+    ? `Brahmaputra Winter Carnival Pass (${ticketId})`
+    : isChristmas
+    ? `🎄 Your Christmas Town Pass [${ticketId}] — City Mela 2026`
+    : isFamily
+    ? `🎟️ Your Event Pass [${ticketId}] — City Mela 2026`
+    : isSchool
+    ? `🏫 School Championship Registration Confirmed [${ticketId}] — City Mela 2026`
+    : isActivity
+    ? `🎨 Activity Pass Confirmed [${ticketId}] — Little Guwahati Festival`
+    : isVisitor
+    ? `🔔 Welcome to City Mela Festival Updates!`
+    : `Application Received [${ticketId}]: Welcome to Pet Puja 2026! 🎉`
+}
+
+export async function sendCustomerPassEmail(
+  data: ApplicationPayload,
+  overrideTo?: string
+): Promise<CustomerPassEmailResult> {
+  const recipient = (overrideTo || data.email || '').trim()
+
+  if (!resend) {
+    return {
+      sent: false,
+      to: recipient,
+      sentCount: 0,
+      totalCount: 0,
+      subjects: [],
+      error: 'RESEND_API_KEY is not configured',
+    }
+  }
+
+  if (!recipient) {
+    return {
+      sent: false,
+      to: '',
+      sentCount: 0,
+      totalCount: 0,
+      subjects: [],
+      error: 'No customer email provided',
+    }
+  }
+
+  const { FROM_EMAIL, ADMIN_EMAIL } = getEmailConfig()
+  const isBwc = isBwcType(data)
+  const { ticketId, verifyUrl, passUrl, qrImageUrl } = getTicketDetails(data)
+  const qrAttachment = await generateQrAttachment(ticketId, verifyUrl)
+  const resolvedQrSrc = qrAttachment ? 'cid:pass-qr' : qrImageUrl
+
+  try {
+    if (isBwc) {
+      const bundle = buildBwcEmailBundle(data, ticketId, passUrl)
+      let sentCount = 0
+      const errors: string[] = []
+      const subjects: string[] = []
+
+      for (let idx = 0; idx < bundle.length; idx++) {
+        const item = bundle[idx]
+        if (idx > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 550))
+        }
+        const itemHtml = qrAttachment
+          ? item.html
+          : item.html.replace(/cid:pass-qr/g, qrImageUrl)
+        const res = await resend.emails.send({
+          from: FROM_EMAIL,
+          to: recipient,
+          replyTo: ADMIN_EMAIL,
+          subject: item.subject,
+          text: item.text,
+          html: itemHtml,
+          attachments: qrAttachment ? [qrAttachment] : undefined,
+        })
+
+        if (res.error) {
+          console.error(`Resend BWC Email Error (${item.kind}):`, res.error)
+          errors.push(`${item.kind}: ${res.error.message}`)
+        } else {
+          sentCount += 1
+          subjects.push(item.subject)
+        }
+      }
+
+      const errorMsg =
+        errors.length > 0 && sentCount === 0
+          ? errors.join('; ')
+          : errors.length > 0
+          ? `Partial send (${sentCount}/${bundle.length}): ${errors.join('; ')}`
+          : undefined
+
+      return {
+        sent: sentCount > 0,
+        to: recipient,
+        sentCount,
+        totalCount: bundle.length,
+        subjects,
+        error: errorMsg,
+      }
+    }
+
+    const customerSubject = getCustomerEmailSubject(data, ticketId)
+    const customerResponse = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: recipient,
+      replyTo: ADMIN_EMAIL,
+      subject: customerSubject,
+      html: renderCustomerEmailHtml(data, resolvedQrSrc),
+      attachments: qrAttachment ? [qrAttachment] : undefined,
+    })
+
+    if (customerResponse.error) {
+      console.error('Resend Customer Email Error:', customerResponse.error)
+      return {
+        sent: false,
+        to: recipient,
+        sentCount: 0,
+        totalCount: 1,
+        subjects: [],
+        error: customerResponse.error.message,
+      }
+    }
+
+    return {
+      sent: true,
+      to: recipient,
+      sentCount: 1,
+      totalCount: 1,
+      subjects: [customerSubject],
+    }
+  } catch (err: unknown) {
+    console.error('Failed to send customer confirmation email:', err)
+    return {
+      sent: false,
+      to: recipient,
+      sentCount: 0,
+      totalCount: 1,
+      subjects: [],
+      error: err instanceof Error ? err.message : 'Unknown error',
+    }
+  }
+}
+
+export async function sendCustomEmail(payload: CustomEmailPayload): Promise<CustomEmailResult> {
+  const recipient = (payload.to || '').trim()
+
+  if (!resend) {
+    return {
+      sent: false,
+      to: recipient,
+      error: 'RESEND_API_KEY is not configured',
+    }
+  }
+
+  if (!recipient) {
+    return {
+      sent: false,
+      to: '',
+      error: 'Recipient email address is required',
+    }
+  }
+
+  const subject = (payload.subject || '').trim()
+  const rawMessage = (payload.message || '').trim()
+
+  if (!subject || !rawMessage) {
+    return {
+      sent: false,
+      to: recipient,
+      error: 'Subject and message are required',
+    }
+  }
+
+  const { FROM_EMAIL, ADMIN_EMAIL } = getEmailConfig()
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://citymela.space'
+  const ticketId = (payload.ticketId || '').trim()
+  const passUrl = ticketId ? `${baseUrl}/pass/${encodeURIComponent(ticketId)}` : ''
+  const festivalLabel = (payload.festivalName || 'City Mela').trim()
+  const greeting = payload.recipientName?.trim()
+    ? `Hi ${escapeHtml(payload.recipientName.trim())},`
+    : 'Hello,'
+  const messageHtml = escapeHtml(rawMessage).replace(/\r?\n/g, '<br/>')
+
+  const passButtonHtml =
+    payload.includePassLink && passUrl
+      ? `
+        <div style="margin-top: 24px; text-align: center;">
+          <a href="${passUrl}" target="_blank" style="display: inline-block; background-color: #A8741A; color: #FFFFFF !important; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 26px; border-radius: 999px;">
+            View Digital Pass (${escapeHtml(ticketId)})
+          </a>
+        </div>
+      `
+      : ''
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin: 0; padding: 24px 12px; background-color: #F8F5F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1C1712;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      <td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 580px; background-color: #FFFFFF; border-radius: 16px; border: 1px solid #EADDD3; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.06);">
+          <tr>
+            <td style="padding: 20px 28px; background-color: #1C1712; color: #FFFFFF;">
+              <div style="font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #FFD400;">
+                ${escapeHtml(festivalLabel)}
+              </div>
+              <div style="font-size: 18px; font-weight: 700; margin-top: 4px; color: #FFFFFF;">
+                ${escapeHtml(subject)}
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 28px; font-size: 15px; line-height: 1.65; color: #2A1F18;">
+              <p style="margin: 0 0 14px; font-weight: 600;">${greeting}</p>
+              <div style="margin: 0;">${messageHtml}</div>
+              ${passButtonHtml}
+              <p style="margin: 28px 0 0; font-size: 13px; color: #6B5560;">
+                Warm regards,<br/>
+                <strong style="color: #1C1712;">Team City Mela</strong>
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 16px 28px; background-color: #FFFBF4; border-top: 1px solid #EADDD3; text-align: center; font-size: 12px; color: #7C6972;">
+              Reply directly to this email or WhatsApp us on <a href="https://wa.me/919181051445" style="color: #A8741A; font-weight: 700; text-decoration: none;">+91 91810 51445</a>.
+              ${ticketId ? `<br/>Ref / Pass ID: <strong style="color: #1C1712;">${escapeHtml(ticketId)}</strong>` : ''}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `
+
+  const textParts = [
+    payload.recipientName?.trim() ? `Hi ${payload.recipientName.trim()},` : 'Hello,',
+    '',
+    rawMessage,
+  ]
+  if (payload.includePassLink && passUrl) {
+    textParts.push('', `View Digital Pass (${ticketId}): ${passUrl}`)
+  }
+  textParts.push('', 'Warm regards,', 'Team City Mela', 'WhatsApp: +91 91810 51445')
+
+  try {
+    const response = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: recipient,
+      replyTo: ADMIN_EMAIL,
+      subject,
+      text: textParts.join('\n'),
+      html,
+    })
+
+    if (response.error) {
+      console.error('Resend Custom Email Error:', response.error)
+      return {
+        sent: false,
+        to: recipient,
+        error: response.error.message,
+      }
+    }
+
+    return {
+      sent: true,
+      to: recipient,
+      resendId: response.data?.id,
+    }
+  } catch (err: unknown) {
+    console.error('Failed to send custom email:', err)
+    return {
+      sent: false,
+      to: recipient,
+      error: err instanceof Error ? err.message : 'Unknown error',
+    }
+  }
+}
+
 export async function sendApplicationEmails(data: ApplicationPayload): Promise<EmailSendResult> {
   const result: EmailSendResult = {
     adminSent: false,
@@ -938,9 +1257,7 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
   const isSchool = isSchoolType(data)
   const isActivity = isActivityType(data)
   const isVisitor = isVisitorType(data)
-  const { ticketId, verifyUrl, passUrl, qrImageUrl } = getTicketDetails(data)
-  const qrAttachment = await generateQrAttachment(ticketId, verifyUrl)
-  const resolvedQrSrc = qrAttachment ? 'cid:pass-qr' : qrImageUrl
+  const { ticketId } = getTicketDetails(data)
 
   const adminSubject = isBwc
     ? `✨ New BWC Registration [${ticketId}]: ${data.contact_name} (${data.category || data.stall_tier})`
@@ -955,20 +1272,6 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
     : isVisitor
     ? `🔔 New Alert Signup [${ticketId}]: ${data.contact_name} (${data.category})`
     : `🔥 New Stall Application [${ticketId}]: ${data.brand_name} (${data.category})`
-
-  const customerSubject = isBwc
-    ? `Brahmaputra Winter Carnival Pass (${ticketId})`
-    : isChristmas
-    ? `🎄 Your Christmas Town Pass [${ticketId}] — City Mela 2026`
-    : isFamily
-    ? `🎟️ Your Event Pass [${ticketId}] — City Mela 2026`
-    : isSchool
-    ? `🏫 School Championship Registration Confirmed [${ticketId}] — City Mela 2026`
-    : isActivity
-    ? `🎨 Activity Pass Confirmed [${ticketId}] — Little Guwahati Festival`
-    : isVisitor
-    ? `🔔 Welcome to City Mela Festival Updates!`
-    : `Application Received [${ticketId}]: Welcome to Pet Puja 2026! 🎉`
 
   // 1. Send Admin Notification Email
   if (ADMIN_EMAIL) {
@@ -987,9 +1290,9 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
       } else {
         result.adminSent = true
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to send admin notification email:', err)
-      result.adminError = err?.message || 'Unknown error'
+      result.adminError = err instanceof Error ? err.message : 'Unknown error'
     }
   } else {
     console.warn('ADMIN_NOTIFICATION_EMAIL is not configured in .env.local')
@@ -997,68 +1300,10 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
   }
 
   // 2. Send Customer Confirmation Email(s) with inline + attached QR Code PNG
-  if (data.email) {
-    try {
-      if (isBwc) {
-        const bundle = buildBwcEmailBundle(data, ticketId, passUrl)
-        let sentCount = 0
-        const errors: string[] = []
-
-        for (let idx = 0; idx < bundle.length; idx++) {
-          const item = bundle[idx]
-          if (idx > 0) {
-            await new Promise((resolve) => setTimeout(resolve, 550))
-          }
-          const itemHtml = qrAttachment
-            ? item.html
-            : item.html.replace(/cid:pass-qr/g, qrImageUrl)
-          const res = await resend.emails.send({
-            from: FROM_EMAIL,
-            to: data.email,
-            replyTo: ADMIN_EMAIL,
-            subject: item.subject,
-            text: item.text,
-            html: itemHtml,
-            attachments: qrAttachment ? [qrAttachment] : undefined,
-          })
-
-          if (res.error) {
-            console.error(`Resend BWC Email Error (${item.kind}):`, res.error)
-            errors.push(`${item.kind}: ${res.error.message}`)
-          } else {
-            sentCount += 1
-          }
-        }
-
-        result.customerSent = sentCount > 0
-        if (errors.length > 0 && sentCount === 0) {
-          result.customerError = errors.join('; ')
-        } else if (errors.length > 0) {
-          result.customerError = `Partial send (${sentCount}/${bundle.length}): ${errors.join('; ')}`
-        }
-      } else {
-        const customerResponse = await resend.emails.send({
-          from: FROM_EMAIL,
-          to: data.email,
-          replyTo: ADMIN_EMAIL,
-          subject: customerSubject,
-          html: renderCustomerEmailHtml(data, resolvedQrSrc),
-          attachments: qrAttachment ? [qrAttachment] : undefined,
-        })
-
-        if (customerResponse.error) {
-          console.error('Resend Customer Email Error:', customerResponse.error)
-          result.customerError = customerResponse.error.message
-        } else {
-          result.customerSent = true
-        }
-      }
-    } catch (err: any) {
-      console.error('Failed to send customer confirmation email:', err)
-      result.customerError = err?.message || 'Unknown error'
-    }
-  } else {
-    result.customerError = 'No customer email provided'
+  const customerResult = await sendCustomerPassEmail(data)
+  result.customerSent = customerResult.sent
+  if (customerResult.error) {
+    result.customerError = customerResult.error
   }
 
   return result

@@ -22,6 +22,7 @@ import {
   Copy,
   Check,
   AlertCircle,
+  Mail,
 } from 'lucide-react'
 
 type FestivalFilter = 'all' | 'bwc' | 'lgf' | 'other'
@@ -133,6 +134,17 @@ export default function DashboardClient({
     isMock?: boolean
   } | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
+
+  // Admin Email modal state (Resend Pass & Custom Email)
+  const [emailTarget, setEmailTarget] = useState<ApplicationPayload | null>(null)
+  const [emailMode, setEmailMode] = useState<'resend_pass' | 'custom'>('resend_pass')
+  const [emailTo, setEmailTo] = useState('')
+  const [emailSubject, setEmailSubject] = useState('')
+  const [emailMessage, setEmailMessage] = useState('')
+  const [emailIncludePassLink, setEmailIncludePassLink] = useState(true)
+  const [sendingEmail, setSendingEmail] = useState(false)
+  const [emailError, setEmailError] = useState<string | null>(null)
+  const [emailSuccess, setEmailSuccess] = useState<string | null>(null)
 
   // Counts per festival
   const counts = useMemo(() => {
@@ -383,6 +395,85 @@ export default function DashboardClient({
       setPayLinkError('Network error while creating payment link.')
     } finally {
       setSendingPayLink(false)
+    }
+  }
+
+  const getFestivalTitle = (app: ApplicationPayload) => {
+    const fest = classifyFestival(app)
+    return fest === 'bwc'
+      ? 'Brahmaputra Winter Carnival'
+      : fest === 'lgf'
+      ? 'Little Guwahati Festival'
+      : getOtherLabel(app)
+  }
+
+  const openEmailModal = (app: ApplicationPayload) => {
+    const festTitle = getFestivalTitle(app)
+    setEmailTarget(app)
+    setEmailMode('resend_pass')
+    setEmailTo((app.email || '').trim())
+    setEmailSubject(
+      app.ticket_id
+        ? `Update regarding your ${festTitle} registration (${app.ticket_id})`
+        : `Update regarding your ${festTitle} registration`
+    )
+    setEmailMessage('')
+    setEmailIncludePassLink(Boolean(app.ticket_id))
+    setEmailError(null)
+    setEmailSuccess(null)
+  }
+
+  const handleSendEmail = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!emailTarget) return
+
+    const recipient = emailTo.trim()
+    if (!recipient) {
+      setEmailError('Please enter a recipient email address.')
+      return
+    }
+
+    if (emailMode === 'custom' && (!emailSubject.trim() || !emailMessage.trim())) {
+      setEmailError('Please enter both a subject and a message.')
+      return
+    }
+
+    setSendingEmail(true)
+    setEmailError(null)
+    setEmailSuccess(null)
+
+    try {
+      const res = await fetch('/api/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: emailMode,
+          to: recipient,
+          application: emailTarget,
+          subject: emailMode === 'custom' ? emailSubject.trim() : undefined,
+          message: emailMode === 'custom' ? emailMessage.trim() : undefined,
+          includePassLink: emailMode === 'custom' ? emailIncludePassLink : undefined,
+          festivalName: getFestivalTitle(emailTarget),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        const errMsg = data.error || 'Failed to send email.'
+        setEmailError(errMsg)
+      } else {
+        const okMsg =
+          emailMode === 'resend_pass'
+            ? data.totalCount > 1
+              ? `Pass & confirmation bundle (${data.sentCount}/${data.totalCount} emails) sent to ${data.to}.${data.warning ? ` Note: ${data.warning}` : ''}`
+              : `Pass confirmation email sent to ${data.to}.`
+            : `Custom email sent to ${data.to}.`
+        setEmailSuccess(okMsg)
+        setWaFeedback({ type: 'success', text: okMsg })
+      }
+    } catch {
+      setEmailError('Network error while sending email.')
+    } finally {
+      setSendingEmail(false)
     }
   }
 
@@ -891,6 +982,19 @@ export default function DashboardClient({
                                 </button>
                               </>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => openEmailModal(app)}
+                              title={
+                                app.email
+                                  ? `Email ${app.email} (resend pass or send custom message)`
+                                  : 'Send email (enter recipient address)'
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-full text-xs font-bold transition cursor-pointer"
+                            >
+                              <Mail className="w-3 h-3" />
+                              Email
+                            </button>
                             {app.ticket_id && (
                               <a
                                 href={`/pass/${encodeURIComponent(app.ticket_id)}`}
@@ -1138,6 +1242,212 @@ export default function DashboardClient({
                     <>
                       <Send className="w-3.5 h-3.5" />
                       Create &amp; Send via Interakt
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Email Modal (Resend Pass & Custom Message) */}
+      {emailTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          onClick={() => !sendingEmail && setEmailTarget(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-[#1d1a17] border border-[#2f2a25] rounded-2xl shadow-2xl overflow-hidden text-[#F7ECEF]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#24201c] border-b border-[#2f2a25] flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-sky-300">
+                  {getFestivalTitle(emailTarget)} · Resend Email
+                </span>
+                <h3 className="text-base font-bold text-white mt-0.5">
+                  Send Email to Applicant
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={sendingEmail}
+                onClick={() => setEmailTarget(null)}
+                className="p-1.5 rounded-full text-[#a39b8f] hover:text-white hover:bg-[#2a2622] cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSendEmail} className="p-5 space-y-4">
+              {/* Applicant Summary */}
+              <div className="bg-[#141210] border border-[#2a2622] rounded-xl p-3.5 text-xs space-y-1">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#a39b8f]">Applicant</span>
+                  <span className="font-bold text-white text-right">
+                    {emailTarget.contact_name}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#a39b8f]">Category</span>
+                  <span className="text-[#e7e5e4] text-right">
+                    {emailTarget.category || emailTarget.kitchen_type}
+                  </span>
+                </div>
+                {emailTarget.ticket_id && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#a39b8f]">Pass / Ref ID</span>
+                    <span className="font-mono text-[#FFD400]">{emailTarget.ticket_id}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Mode Switcher */}
+              <div className="grid grid-cols-2 gap-1.5 bg-[#141210] p-1 rounded-xl border border-[#2a2622]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailMode('resend_pass')
+                    setEmailError(null)
+                    setEmailSuccess(null)
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    emailMode === 'resend_pass'
+                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                      : 'text-[#a39b8f] hover:text-white border border-transparent'
+                  }`}
+                >
+                  Resend Pass Email
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailMode('custom')
+                    setEmailError(null)
+                    setEmailSuccess(null)
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    emailMode === 'custom'
+                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                      : 'text-[#a39b8f] hover:text-white border border-transparent'
+                  }`}
+                >
+                  Custom Message
+                </button>
+              </div>
+
+              {/* Recipient Email */}
+              <div>
+                <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                  Recipient Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={emailTo}
+                  onChange={(e) => setEmailTo(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full bg-[#141210] border border-[#2f2a25] focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-[#78716c] outline-none"
+                />
+                {!emailTarget.email && (
+                  <p className="text-[11px] text-[#FFD400] mt-1">
+                    No email was recorded on this registration — enter one above to send.
+                  </p>
+                )}
+              </div>
+
+              {emailMode === 'resend_pass' ? (
+                <div className="p-3.5 rounded-xl bg-[#141210] border border-[#2a2622] text-xs text-[#d8d2c8] leading-relaxed">
+                  Sends the official confirmation email for{' '}
+                  <strong className="text-white">{getFestivalTitle(emailTarget)}</strong> using the
+                  existing template and attached QR code
+                  {classifyFestival(emailTarget) === 'bwc'
+                    ? ' (including any bundled BWC activity/add-on emails).'
+                    : '.'}
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                      Subject
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={emailSubject}
+                      onChange={(e) => setEmailSubject(e.target.value)}
+                      placeholder="Enter email subject"
+                      className="w-full bg-[#141210] border border-[#2f2a25] focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-[#78716c] outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                      Message
+                    </label>
+                    <textarea
+                      required
+                      rows={5}
+                      value={emailMessage}
+                      onChange={(e) => setEmailMessage(e.target.value)}
+                      placeholder="Write your message here… (A greeting and Team City Mela signature are added automatically.)"
+                      className="w-full bg-[#141210] border border-[#2f2a25] focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-[#78716c] outline-none resize-y"
+                    />
+                  </div>
+
+                  {emailTarget.ticket_id && (
+                    <label className="flex items-center gap-2 text-xs text-[#d8d2c8] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={emailIncludePassLink}
+                        onChange={(e) => setEmailIncludePassLink(e.target.checked)}
+                        className="rounded border-[#38332e] bg-[#141210] accent-sky-400"
+                      />
+                      Include &ldquo;View Digital Pass ({emailTarget.ticket_id})&rdquo; button
+                    </label>
+                  )}
+                </>
+              )}
+
+              {emailError && (
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{emailError}</span>
+                </div>
+              )}
+
+              {emailSuccess && (
+                <div className="p-3 rounded-xl bg-[#16A34A]/15 border border-[#16A34A]/40 text-[#86efac] text-xs flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{emailSuccess}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={sendingEmail}
+                  onClick={() => setEmailTarget(null)}
+                  className="px-4 py-2 rounded-xl bg-[#2a2622] hover:bg-[#38332e] text-xs font-bold text-[#d8d2c8] cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingEmail}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                >
+                  {sendingEmail ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Sending…
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="w-3.5 h-3.5" />
+                      {emailMode === 'resend_pass' ? 'Send Pass Email' : 'Send Custom Email'}
                     </>
                   )}
                 </button>
