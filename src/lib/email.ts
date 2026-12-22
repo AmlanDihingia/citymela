@@ -1,5 +1,7 @@
 import { Resend } from 'resend'
+import QRCode from 'qrcode'
 import { ApplicationPayload } from './supabase'
+import { buildBwcEmailBundle } from './bwc-email-templates'
 
 // Read API key at module load — it never changes at runtime
 const resendApiKey = process.env.RESEND_API_KEY
@@ -68,9 +70,33 @@ function getTicketDetails(data: ApplicationPayload) {
   const ticketId = data.ticket_id || `PASS-${(data.id || '2026').slice(-6).toUpperCase()}`
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://citymela.space'
   const verifyUrl = `${baseUrl}/verify?id=${encodeURIComponent(ticketId)}`
+  const passUrl = `${baseUrl}/pass/${encodeURIComponent(ticketId)}`
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(verifyUrl)}`
 
-  return { ticketId, verifyUrl, qrImageUrl }
+  return { ticketId, verifyUrl, passUrl, qrImageUrl }
+}
+
+async function generateQrAttachment(ticketId: string, verifyUrl: string) {
+  try {
+    const buffer = await QRCode.toBuffer(verifyUrl, {
+      type: 'png',
+      width: 420,
+      margin: 2,
+      color: {
+        dark: '#1C1712',
+        light: '#FFFFFF',
+      },
+    })
+    return {
+      filename: `Pass-QR-${ticketId}.png`,
+      content: buffer,
+      contentType: 'image/png',
+      contentId: 'pass-qr',
+    }
+  } catch (err) {
+    console.warn(`[EMAIL] Failed to generate QR PNG buffer for ${ticketId}:`, err)
+    return null
+  }
 }
 
 function renderAdminEmailHtml(data: ApplicationPayload) {
@@ -203,8 +229,9 @@ function renderAdminEmailHtml(data: ApplicationPayload) {
   `
 }
 
-function renderChristmasTownEmailHtml(data: ApplicationPayload) {
+function renderChristmasTownEmailHtml(data: ApplicationPayload, qrSrc?: string) {
   const { ticketId, qrImageUrl } = getTicketDetails(data)
+  const resolvedQrSrc = qrSrc || qrImageUrl
   const isFamily = data.source?.includes('family') || data.kitchen_type?.includes('Pass')
   const passBadge = isFamily ? 'CHRISTMAS TOWN FAMILY PASS' : 'CHRISTMAS TOWN CONTEST PASS'
   const passCategory = data.stall_tier || data.category || 'Free Family Pass'
@@ -273,7 +300,7 @@ function renderChristmasTownEmailHtml(data: ApplicationPayload) {
                 <tr>
                   <td style="padding: 28px 24px 20px; text-align: center;">
                     <div style="display: inline-block; padding: 12px; background-color: #ffffff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 3px solid #D7102E;">
-                      <img src="${qrImageUrl}" alt="Pass QR Code" width="190" height="190" style="display: block; border-radius: 6px;" />
+                      <img src="${resolvedQrSrc}" alt="Pass QR Code" width="190" height="190" style="display: block; border-radius: 6px;" />
                     </div>
 
                     <div style="margin-top: 18px;">
@@ -608,9 +635,7 @@ function renderBwcEmailHtml(data: ApplicationPayload) {
 }
 
 function renderBwcEmailText(data: ApplicationPayload): string {
-  const { ticketId } = getTicketDetails(data)
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://citymela.space'
-  const passUrl = `${baseUrl}/pass/${encodeURIComponent(ticketId)}`
+  const { ticketId, passUrl } = getTicketDetails(data)
   const isFamily = data.source === 'bwc-pass' || data.category?.includes('Family Pass')
   const passCategory = data.category?.replace(/^BWC\s*-\s*/, '') || data.stall_tier || 'Family Pass'
   const helplineDisplay = data.source === 'bwc-brand' ? '+91 90511 16151' : '+91 91810 51445'
@@ -650,12 +675,12 @@ function renderBwcEmailText(data: ApplicationPayload): string {
     .join('\n')
 }
 
-function renderCustomerEmailHtml(data: ApplicationPayload) {
+function renderCustomerEmailHtml(data: ApplicationPayload, qrSrc?: string) {
   if (isBwcType(data)) {
     return renderBwcEmailHtml(data)
   }
   if (isChristmasTownType(data)) {
-    return renderChristmasTownEmailHtml(data)
+    return renderChristmasTownEmailHtml(data, qrSrc)
   }
 
   const isFamily = isFamilyPassType(data)
@@ -663,6 +688,7 @@ function renderCustomerEmailHtml(data: ApplicationPayload) {
   const isActivity = isActivityType(data)
   const isVisitor = isVisitorType(data)
   const { ticketId, qrImageUrl } = getTicketDetails(data)
+  const resolvedQrSrc = qrSrc || qrImageUrl
 
   const helplineNumber = '919181051445'
   const waHelpLink = `https://wa.me/${helplineNumber}?text=${encodeURIComponent(
@@ -744,7 +770,7 @@ function renderCustomerEmailHtml(data: ApplicationPayload) {
                   <td style="padding: 28px 24px 20px; text-align: center;">
                     <!-- QR Frame -->
                     <div style="display: inline-block; padding: 12px; background-color: #ffffff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 3px solid #FFD400;">
-                      <img src="${qrImageUrl}" alt="Pass QR Code" width="190" height="190" style="display: block; border-radius: 6px;" />
+                      <img src="${resolvedQrSrc}" alt="Pass QR Code" width="190" height="190" style="display: block; border-radius: 6px;" />
                     </div>
 
                     <!-- Pass ID Display -->
@@ -912,7 +938,9 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
   const isSchool = isSchoolType(data)
   const isActivity = isActivityType(data)
   const isVisitor = isVisitorType(data)
-  const { ticketId } = getTicketDetails(data)
+  const { ticketId, verifyUrl, passUrl, qrImageUrl } = getTicketDetails(data)
+  const qrAttachment = await generateQrAttachment(ticketId, verifyUrl)
+  const resolvedQrSrc = qrAttachment ? 'cid:pass-qr' : qrImageUrl
 
   const adminSubject = isBwc
     ? `✨ New BWC Registration [${ticketId}]: ${data.contact_name} (${data.category || data.stall_tier})`
@@ -968,23 +996,62 @@ export async function sendApplicationEmails(data: ApplicationPayload): Promise<E
     result.adminError = 'ADMIN_NOTIFICATION_EMAIL is not set'
   }
 
-  // 2. Send Customer Confirmation Email (only if email was provided)
+  // 2. Send Customer Confirmation Email(s) with inline + attached QR Code PNG
   if (data.email) {
     try {
-      const customerResponse = await resend.emails.send({
-        from: FROM_EMAIL,
-        to: data.email,
-        replyTo: ADMIN_EMAIL,
-        subject: customerSubject,
-        text: isBwc ? renderBwcEmailText(data) : undefined,
-        html: renderCustomerEmailHtml(data),
-      })
+      if (isBwc) {
+        const bundle = buildBwcEmailBundle(data, ticketId, passUrl)
+        let sentCount = 0
+        const errors: string[] = []
 
-      if (customerResponse.error) {
-        console.error('Resend Customer Email Error:', customerResponse.error)
-        result.customerError = customerResponse.error.message
+        for (let idx = 0; idx < bundle.length; idx++) {
+          const item = bundle[idx]
+          if (idx > 0) {
+            await new Promise((resolve) => setTimeout(resolve, 550))
+          }
+          const itemHtml = qrAttachment
+            ? item.html
+            : item.html.replace(/cid:pass-qr/g, qrImageUrl)
+          const res = await resend.emails.send({
+            from: FROM_EMAIL,
+            to: data.email,
+            replyTo: ADMIN_EMAIL,
+            subject: item.subject,
+            text: item.text,
+            html: itemHtml,
+            attachments: qrAttachment ? [qrAttachment] : undefined,
+          })
+
+          if (res.error) {
+            console.error(`Resend BWC Email Error (${item.kind}):`, res.error)
+            errors.push(`${item.kind}: ${res.error.message}`)
+          } else {
+            sentCount += 1
+          }
+        }
+
+        result.customerSent = sentCount > 0
+        if (errors.length > 0 && sentCount === 0) {
+          result.customerError = errors.join('; ')
+        } else if (errors.length > 0) {
+          result.customerError = `Partial send (${sentCount}/${bundle.length}): ${errors.join('; ')}`
+        }
       } else {
-        result.customerSent = true
+        const customerResponse = await resend.emails.send({
+          from: FROM_EMAIL,
+          to: data.email,
+          replyTo: ADMIN_EMAIL,
+          subject: customerSubject,
+          html: renderCustomerEmailHtml(data, resolvedQrSrc),
+          attachments: qrAttachment ? [qrAttachment] : undefined,
+        })
+
+        if (customerResponse.error) {
+          console.error('Resend Customer Email Error:', customerResponse.error)
+          result.customerError = customerResponse.error.message
+        } else {
+          result.customerSent = true
+        }
       }
     } catch (err: any) {
       console.error('Failed to send customer confirmation email:', err)
