@@ -44,43 +44,81 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
 
-  // 1. Protect /dashboard route
+  const adminEmails = (
+    process.env.ADMIN_EMAILS ||
+    process.env.ADMIN_NOTIFICATION_EMAIL ||
+    ''
+  )
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+
+  const scannerEmails = (process.env.SCANNER_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+
+  const userEmail = (user?.email || '').toLowerCase()
+  const isAdmin = adminEmails.length === 0 || (Boolean(userEmail) && adminEmails.includes(userEmail))
+  const isScannerVolunteer =
+    Boolean(userEmail) && !isAdmin && scannerEmails.includes(userEmail)
+  const canScan =
+    (adminEmails.length === 0 && scannerEmails.length === 0) || isAdmin || isScannerVolunteer
+
+  // 1. Protect /dashboard route (Admin only — volunteers are sent to /verify)
   if (pathname.startsWith('/dashboard')) {
     if (!user) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
-      url.searchParams.set('redirectTo', pathname)
+      url.search = ''
+      url.searchParams.set('redirectTo', `${pathname}${request.nextUrl.search}`)
       return NextResponse.redirect(url)
     }
 
-    // Check admin whitelist if configured
-    const adminEmails = (
-      process.env.ADMIN_EMAILS ||
-      process.env.ADMIN_NOTIFICATION_EMAIL ||
-      ''
-    )
-      .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean)
-
-    if (adminEmails.length > 0 && user.email) {
-      if (!adminEmails.includes(user.email.toLowerCase())) {
-        // Logged in with a non-admin account
-        const url = request.nextUrl.clone()
+    if (!isAdmin) {
+      const url = request.nextUrl.clone()
+      if (isScannerVolunteer) {
+        url.pathname = '/verify'
+        url.search = ''
+      } else {
         url.pathname = '/login'
+        url.search = ''
         url.searchParams.set('error', 'unauthorized')
-        return NextResponse.redirect(url)
       }
+      return NextResponse.redirect(url)
     }
   }
 
-  // 2. If user is already authenticated and visits /login, redirect to /dashboard
+  // 2. Protect /verify route (Admins + SCANNER_EMAILS volunteers)
+  if (pathname.startsWith('/verify')) {
+    if (!user) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.search = ''
+      url.searchParams.set('redirectTo', `${pathname}${request.nextUrl.search}`)
+      return NextResponse.redirect(url)
+    }
+
+    if (!canScan) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.search = ''
+      url.searchParams.set('error', 'unauthorized')
+      return NextResponse.redirect(url)
+    }
+  }
+
+  // 3. If user is already authenticated and visits /login, redirect based on role
   if (pathname === '/login' && user) {
-    const redirectTo = request.nextUrl.searchParams.get('redirectTo') || '/dashboard'
-    const url = request.nextUrl.clone()
-    url.pathname = redirectTo
-    url.search = ''
-    return NextResponse.redirect(url)
+    const rawRedirect = request.nextUrl.searchParams.get('redirectTo')
+    const defaultHome = isScannerVolunteer ? '/verify' : '/dashboard'
+    let safeRedirect = defaultHome
+    if (rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')) {
+      safeRedirect = isScannerVolunteer && rawRedirect.startsWith('/dashboard')
+        ? '/verify'
+        : rawRedirect
+    }
+    return NextResponse.redirect(new URL(safeRedirect, request.url))
   }
 
   return supabaseResponse

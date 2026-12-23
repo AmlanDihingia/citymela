@@ -23,7 +23,16 @@ import {
   Check,
   AlertCircle,
   Mail,
+  History,
+  Gift,
 } from 'lucide-react'
+import ScanLogsPanel from '@/components/ScanLogsPanel'
+import {
+  ScanLog,
+  formatIstTime,
+  getScanEventShortLabel,
+  parsePassEntitlements,
+} from '@/lib/scan-rules'
 
 type FestivalFilter = 'all' | 'bwc' | 'lgf' | 'other'
 type StatusFilter = 'all' | 'checked_in' | 'pending_checkin'
@@ -104,13 +113,26 @@ interface DashboardClientProps {
   applications: ApplicationPayload[]
   currentUserEmail: string | null
   initialFestival?: FestivalFilter
+  initialScanLogs?: ScanLog[]
+  initialTodayIst?: string
+  scanLogsMissingTable?: boolean
 }
 
 export default function DashboardClient({
   applications,
   currentUserEmail,
   initialFestival = 'all',
+  initialScanLogs = [],
+  initialTodayIst = '',
+  scanLogsMissingTable = false,
 }: DashboardClientProps) {
+  const [activeTab, setActiveTab] = useState<'registrations' | 'scans'>('registrations')
+  const [scanLogs, setScanLogs] = useState<ScanLog[]>(initialScanLogs)
+  const [todayIst, setTodayIst] = useState(initialTodayIst)
+  const [missingScanTable, setMissingScanTable] = useState(scanLogsMissingTable)
+  const [loadingScanLogs, setLoadingScanLogs] = useState(false)
+  const [historyTarget, setHistoryTarget] = useState<ApplicationPayload | null>(null)
+
   const [festivalFilter, setFestivalFilter] = useState<FestivalFilter>(initialFestival)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
@@ -145,6 +167,45 @@ export default function DashboardClient({
   const [sendingEmail, setSendingEmail] = useState(false)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [emailSuccess, setEmailSuccess] = useState<string | null>(null)
+
+  const refreshScanLogs = async () => {
+    setLoadingScanLogs(true)
+    try {
+      const res = await fetch('/api/scan-logs')
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && Array.isArray(data.logs)) {
+        setScanLogs(data.logs)
+        if (data.todayIst) setTodayIst(data.todayIst)
+        setMissingScanTable(Boolean(data.missingTable))
+      }
+    } catch {}
+    finally {
+      setLoadingScanLogs(false)
+    }
+  }
+
+  // Group scan logs by normalized ticket_id for fast per-row badges & history modal
+  const scanLogsByTicket = useMemo(() => {
+    const map = new Map<string, ScanLog[]>()
+    for (const log of scanLogs) {
+      const key = (log.ticket_id || '').trim().toLowerCase()
+      if (!key) continue
+      const existing = map.get(key)
+      if (existing) existing.push(log)
+      else map.set(key, [log])
+    }
+    return map
+  }, [scanLogs])
+
+  const getTicketLogs = (app: ApplicationPayload): ScanLog[] => {
+    const tid = (app.ticket_id || '').trim().toLowerCase()
+    const id = app.id ? String(app.id).trim().toLowerCase() : ''
+    const byTid = tid ? scanLogsByTicket.get(tid) || [] : []
+    const byId = id && id !== tid ? scanLogsByTicket.get(id) || [] : []
+    return [...byTid, ...byId].sort(
+      (a, b) => new Date(b.scanned_at).getTime() - new Date(a.scanned_at).getTime()
+    )
+  }
 
   // Counts per festival
   const counts = useMemo(() => {
@@ -541,6 +602,62 @@ export default function DashboardClient({
           </div>
         </header>
 
+        {/* Top View Switcher: Registrations vs Scan Logs & Lucky Draw */}
+        <div className="inline-flex items-center gap-1.5 bg-[#1d1a17] p-1.5 rounded-2xl border border-[#2a2622]">
+          <button
+            type="button"
+            onClick={() => setActiveTab('registrations')}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center gap-2 ${
+              activeTab === 'registrations'
+                ? 'bg-[#FFD400] text-[#111] shadow'
+                : 'text-[#a39b8f] hover:text-white'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            Registrations
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] ${
+                activeTab === 'registrations' ? 'bg-[#111]/15 text-[#111]' : 'bg-[#2a2622] text-[#d8d2c8]'
+              }`}
+            >
+              {counts.all}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('scans')
+              if (scanLogs.length === 0) refreshScanLogs()
+            }}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center gap-2 ${
+              activeTab === 'scans'
+                ? 'bg-[#FFD400] text-[#111] shadow'
+                : 'text-[#a39b8f] hover:text-white'
+            }`}
+          >
+            <Gift className="w-4 h-4" />
+            Scan Logs &amp; Lucky Draw
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] ${
+                activeTab === 'scans' ? 'bg-[#111]/15 text-[#111]' : 'bg-[#2a2622] text-[#d8d2c8]'
+              }`}
+            >
+              {scanLogs.length}
+            </span>
+          </button>
+        </div>
+
+        {activeTab === 'scans' ? (
+          <ScanLogsPanel
+            logs={scanLogs}
+            applications={applications}
+            todayIst={todayIst}
+            missingTable={missingScanTable}
+            loading={loadingScanLogs}
+            onRefresh={refreshScanLogs}
+          />
+        ) : (
+        <>
         {/* Interactive Festival Summary Cards (Click to Filter) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <button
@@ -900,6 +1017,33 @@ export default function DashboardClient({
                                 ✓ Checked In
                               </span>
                             )}
+                            {(() => {
+                              const tLogs = getTicketLogs(app)
+                              const admitted = tLogs.filter((l) => l.status === 'admitted')
+                              if (tLogs.length === 0) return null
+                              const ent = parsePassEntitlements(app)
+                              const ldToday = admitted
+                                .filter((l) => l.event_key === 'lucky_draw' && l.event_day === todayIst)
+                                .reduce((sum, l) => sum + (Number(l.quantity) || 1), 0)
+                              const compCount = admitted
+                                .filter((l) => l.event_key !== 'lucky_draw')
+                                .reduce((sum, l) => sum + (Number(l.quantity) || 1), 0)
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => setHistoryTarget(app)}
+                                  title="Click to view full scan history"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFD400]/15 text-[#FFD400] border border-[#FFD400]/35 text-[10px] font-bold cursor-pointer hover:bg-[#FFD400]/25"
+                                >
+                                  <History className="w-2.5 h-2.5" />
+                                  {ent.isFamilyPass && ldToday > 0
+                                    ? `LD ${ldToday}/${ent.familySize} today`
+                                    : compCount > 0
+                                    ? `${compCount} event in`
+                                    : `${tLogs.length} scans`}
+                                </button>
+                              )
+                            })()}
                           </div>
                           {app.instagram_handle && (
                             <div className="text-[#FFD400] text-xs mt-1">
@@ -1070,7 +1214,89 @@ export default function DashboardClient({
             </table>
           </div>
         </div>
+        </>
+        )}
       </div>
+
+      {/* Per-Pass Scan History Modal */}
+      {historyTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setHistoryTarget(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-[#1d1a17] border border-[#2a2622] rounded-3xl shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 border-b border-[#2a2622] flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded bg-[#2a2622] text-[#FFD400] font-mono text-xs font-bold">
+                    {historyTarget.ticket_id || historyTarget.id}
+                  </span>
+                  <span className="text-xs font-bold text-[#a39b8f]">Scan History</span>
+                </div>
+                <h3 className="text-lg font-extrabold text-white mt-1">
+                  {historyTarget.contact_name}
+                </h3>
+                <p className="text-xs text-[#a39b8f]">{historyTarget.category}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryTarget(null)}
+                className="p-1.5 rounded-full bg-[#2a2622] text-[#a39b8f] hover:text-white cursor-pointer"
+                aria-label="Close scan history"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 max-h-[60vh] overflow-y-auto space-y-2">
+              {getTicketLogs(historyTarget).length === 0 ? (
+                <p className="text-xs text-[#78716c] text-center py-6">
+                  No scan logs recorded for this pass yet.
+                </p>
+              ) : (
+                getTicketLogs(historyTarget).map((log, idx) => (
+                  <div
+                    key={log.id || `${log.scanned_at}_${idx}`}
+                    className="flex items-start justify-between gap-3 p-3 rounded-2xl bg-[#141210] border border-[#2a2622] text-xs"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="font-bold text-white">
+                        {getScanEventShortLabel(log.event_key)}
+                        {log.event_key === 'lucky_draw' && (
+                          <span className="text-[#FFD400]"> · +{log.quantity} entries</span>
+                        )}
+                        {log.entry_label && (
+                          <span className="text-[#d8d2c8] font-normal"> · {log.entry_label}</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-[#a39b8f]">
+                        {formatIstTime(log.scanned_at)} (Day: {log.event_day})
+                      </div>
+                      {log.scanned_by && (
+                        <div className="text-[11px] text-[#78716c]">By: {log.scanned_by}</div>
+                      )}
+                      {log.note && (
+                        <div className="text-[11px] text-[#d8d2c8] pt-0.5">{log.note}</div>
+                      )}
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
+                        log.status === 'admitted'
+                          ? 'bg-[#16A34A]/20 text-[#4ade80]'
+                          : 'bg-red-500/20 text-red-300'
+                      }`}
+                    >
+                      {log.status.replace('_', ' ')}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* BWC Admin Payment Link Modal */}
       {payLinkTarget && (

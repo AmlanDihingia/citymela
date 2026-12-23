@@ -17,6 +17,7 @@ export const config = {
      * - images, icons, and metadata
      */
     '/dashboard/:path*',
+    '/verify/:path*',
     '/login',
   ],
 }

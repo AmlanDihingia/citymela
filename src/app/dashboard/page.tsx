@@ -4,9 +4,12 @@ import React from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
+import { isAdminEmail, isVolunteerOnlyEmail } from '@/lib/admin-auth'
 import { getLocalApplications } from '@/lib/storage'
 import { ApplicationPayload } from '@/lib/supabase'
 import DashboardClient from '@/components/DashboardClient'
+import { getAllScanLogs } from '@/lib/scan-storage'
+import { getIstDateString } from '@/lib/scan-rules'
 
 export default async function DashboardPage({
   searchParams,
@@ -16,20 +19,35 @@ export default async function DashboardPage({
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   let currentUserEmail: string | null = null
 
-  // 1. Verify authenticated user
+  // 1. Verify authenticated admin user (volunteers are redirected to /verify)
   if (supabaseUrl && !supabaseUrl.includes('placeholder.supabase.co')) {
+    let userEmail: string | null = null
+    let hasUser = false
+
     try {
       const serverSupabase = await createServerSupabase()
       const {
         data: { user },
       } = await serverSupabase.auth.getUser()
-      if (!user) {
-        redirect('/login')
+      if (user) {
+        hasUser = true
+        userEmail = user.email || null
       }
-      currentUserEmail = user.email || null
     } catch {
       // Allow fallback if auth cannot connect in local-only dev
+      hasUser = true
     }
+
+    if (!hasUser) {
+      redirect('/login')
+    }
+    if (userEmail && !isAdminEmail(userEmail)) {
+      if (isVolunteerOnlyEmail(userEmail)) {
+        redirect('/verify')
+      }
+      redirect('/login?error=unauthorized')
+    }
+    currentUserEmail = userEmail
   }
 
   // 2. Fetch local applications
@@ -76,6 +94,11 @@ export default async function DashboardPage({
     (a, b) => new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime()
   )
 
+  const { logs: initialScanLogs, missingTable: scanLogsMissingTable } = await getAllScanLogs({
+    limit: 3000,
+  })
+  const todayIst = getIstDateString()
+
   const resolvedParams = await searchParams
   const rawFest = resolvedParams?.festival
   const initialFestival =
@@ -86,6 +109,9 @@ export default async function DashboardPage({
       applications={applications}
       currentUserEmail={currentUserEmail}
       initialFestival={initialFestival}
+      initialScanLogs={initialScanLogs}
+      initialTodayIst={todayIst}
+      scanLogsMissingTable={scanLogsMissingTable}
     />
   )
 }
