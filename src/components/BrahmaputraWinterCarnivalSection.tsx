@@ -533,13 +533,13 @@ export default function BrahmaputraWinterCarnivalSection({
     if (regType === 'stall') {
       const dd = Number(sDays)
       const W: Record<StallSize, number> = {
-        '5×10 ft': 15000,
-        '10×10 ft': 25000,
+        '5×10 ft': 17500,
+        '10×10 ft': 31500,
         'Brand activation': 35000,
       }
       const D: Record<StallSize, number> = {
-        '5×10 ft': 2200,
-        '10×10 ft': 4150,
+        '5×10 ft': 2500,
+        '10×10 ft': 4500,
         'Brand activation': 6000,
       }
       fee = dd === 7 ? W[sSize] : D[sSize] * dd
@@ -1447,20 +1447,20 @@ export default function BrahmaputraWinterCarnivalSection({
                 <span className="tag">Brands</span>
               </div>
               <p className="stfrom">
-                Starts from <b>₹2,145 a day</b>*
+                Starts from <b>₹2,500 a day</b>*
               </p>
               <div className="comps st3">
                 <article className="card comp">
                   <div className="ch">
                     <h3>5×10 ft compact stall</h3>
-                    <span className="date">₹2,145/day</span>
+                    <span className="date">₹2,500/day</span>
                   </div>
                   <p>
                     For home businesses, home bakers, handmade jewellery, first-timers
                     and college students. Share it with a friend.
                   </p>
                   <p className="fee">
-                    <span>7 days</span> ₹15,000 + GST
+                    <span>7 days</span> ₹17,500 + GST
                   </p>
                   <a
                     className="btn btn-ghost sm"
@@ -1474,11 +1474,11 @@ export default function BrahmaputraWinterCarnivalSection({
                 <article className="card comp">
                   <div className="ch">
                     <h3>10×10 ft brand stall</h3>
-                    <span className="date">₹3,575/day</span>
+                    <span className="date">₹4,500/day</span>
                   </div>
                   <p>For brands and established businesses.</p>
                   <p className="fee">
-                    <span>7 days</span> ₹25,000 + GST
+                    <span>7 days</span> ₹31,500 + GST
                   </p>
                   <a
                     className="btn btn-ghost sm"
@@ -1516,8 +1516,8 @@ export default function BrahmaputraWinterCarnivalSection({
                   name board, a listing on our website and night security.
                 </p>
                 <p>
-                  <b>Fewer days?</b> Book a minimum of 3 consecutive days: 5×10 ₹2,200 ·
-                  10×10 ₹4,150 · Brand activation ₹6,000 a day.
+                  <b>Fewer days?</b> Book a minimum of 3 consecutive days: 5×10 ₹2,500 ·
+                  10×10 ₹4,500 · Brand activation ₹6,000 a day.
                 </p>
                 <p>
                   <b>Payment:</b> full payment confirms your stall, or 50% to block it
