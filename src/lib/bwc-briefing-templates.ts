@@ -54,11 +54,11 @@ export const BWC_BRIEFING_TEMPLATES: BwcBriefingTemplateMeta[] = [
   {
     key: 'panja',
     label: 'Panja Championship',
-    schedule: '28 Dec – 2 Jan · Walk in any time',
-    subject: 'Panja Championship: come to the table any time | Brahmaputra Winter Carnival',
-    primarySubject: 'Your Panja Championship details & rules',
+    schedule: '28 Dec – 2 Jan · Bouts 6 PM, report 5:30 PM',
+    subject: 'Panja Championship: bouts at 6 PM daily, report 5:30 PM | Brahmaputra Winter Carnival',
+    primarySubject: 'Your Panja Championship details: bouts at 6 PM daily (report 5:30 PM)',
     previewText:
-      'No fixed slot: walk up to the Panja table any day. Rules and how to become King or Queen.',
+      'Bouts from 6 PM every day; report by 5:30 PM. Rules and how to become King or Queen.',
   },
   {
     key: 'photography',
