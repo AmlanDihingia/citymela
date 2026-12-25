@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import { ApplicationPayload } from '@/lib/supabase'
 import {
   MessageCircle,
@@ -168,6 +168,332 @@ export default function DashboardClient({
     isMock?: boolean
   } | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
+
+  // Bulk Briefing Email modal state (send activity briefings by category)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bulkKey, setBulkKey] = useState<BwcBriefingKey>('art')
+  const [bulkStyle, setBulkStyle] = useState<BwcBriefingDeliveryStyle>('primary')
+  const [bulkSubjectBase, setBulkSubjectBase] = useState(
+    getSuggestedBriefingSubject('art', 'primary')
+  )
+  const [bulkIncludeRegIdInSubject, setBulkIncludeRegIdInSubject] = useState(true)
+  const [bulkSelectedEmails, setBulkSelectedEmails] = useState<Set<string>>(() => new Set())
+  const [bulkRunning, setBulkRunning] = useState(false)
+  const [bulkStatuses, setBulkStatuses] = useState<
+    Record<string, { state: 'pending' | 'sending' | 'sent' | 'error'; error?: string }>
+  >({})
+  const [bulkProgress, setBulkProgress] = useState({ done: 0, total: 0, sent: 0, failed: 0 })
+  const [bulkShowPreview, setBulkShowPreview] = useState(false)
+  const [bulkNotice, setBulkNotice] = useState<string | null>(null)
+  const [sentBriefingMap, setSentBriefingMap] = useState<Record<string, string>>(() => {
+    if (typeof window === 'undefined') return {}
+    try {
+      const raw = window.localStorage.getItem('bwc_briefing_sent_v1')
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {}
+    } catch {
+      return {}
+    }
+  })
+  const bulkStopRef = useRef(false)
+
+  const EMAIL_SIMPLE_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+  const markBriefingSent = (email: string, key: BwcBriefingKey) => {
+    const mapKey = `${email.trim().toLowerCase()}::${key}`
+    setSentBriefingMap((prev) => {
+      const next = { ...prev, [mapKey]: new Date().toISOString() }
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('bwc_briefing_sent_v1', JSON.stringify(next))
+        } catch {}
+      }
+      return next
+    })
+  }
+
+  const clearSentBriefingHistory = (key: BwcBriefingKey) => {
+    setSentBriefingMap((prev) => {
+      const next: Record<string, string> = {}
+      const suffix = `::${key}`
+      for (const [k, v] of Object.entries(prev)) {
+        if (!k.endsWith(suffix)) next[k] = v
+      }
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('bwc_briefing_sent_v1', JSON.stringify(next))
+        } catch {}
+      }
+      return next
+    })
+  }
+
+  const getBulkRecipients = (key: BwcBriefingKey) => {
+    const seen = new Set<string>()
+    const recipients: Array<{
+      email: string
+      normEmail: string
+      firstName: string
+      registrationId: string
+      app: ApplicationPayload
+      isFamilyAddon: boolean
+    }> = []
+    let skippedNoEmail = 0
+    let duplicateCount = 0
+
+    for (const app of applications) {
+      if (classifyFestival(app) !== 'bwc') continue
+      const keys = detectAllBwcBriefingKeys(app)
+      if (!keys.includes(key)) continue
+
+      const email = (app.email || '').trim()
+      if (!email || !EMAIL_SIMPLE_RE.test(email)) {
+        skippedNoEmail += 1
+        continue
+      }
+
+      const normEmail = email.toLowerCase()
+      if (seen.has(normEmail)) {
+        duplicateCount += 1
+        continue
+      }
+      seen.add(normEmail)
+
+      const isFamilyAddon =
+        app.source === 'bwc-pass' ||
+        (app.category || '').toLowerCase() === 'bwc - family pass'
+
+      recipients.push({
+        email,
+        normEmail,
+        firstName: extractFirstName(app.contact_name || app.brand_name),
+        registrationId: (app.ticket_id || '').trim() || 'Pending',
+        app,
+        isFamilyAddon,
+      })
+    }
+
+    return { recipients, skippedNoEmail, duplicateCount }
+  }
+
+  const bulkData = useMemo(() => {
+    if (!bulkOpen) return { recipients: [], skippedNoEmail: 0, duplicateCount: 0 }
+    return getBulkRecipients(bulkKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bulkOpen, bulkKey, applications])
+
+  const buildDefaultSelection = (
+    key: BwcBriefingKey,
+    recipients: ReturnType<typeof getBulkRecipients>['recipients'],
+    sentMap: Record<string, string>
+  ) => {
+    const next = new Set<string>()
+    for (const r of recipients) {
+      if (!sentMap[`${r.normEmail}::${key}`]) {
+        next.add(r.normEmail)
+      }
+    }
+    return next
+  }
+
+  const inferBulkKeyFromFilter = (): BwcBriefingKey => {
+    const c = categoryFilter.toLowerCase()
+    if (c.includes('dance')) return 'dance'
+    if (c.includes('battle of the bands') || c.includes('band')) return 'band'
+    if (c.includes('open mic')) return 'mic'
+    if (c.includes('panja')) return 'panja'
+    if (c.includes('photography')) return 'photography'
+    if (c.includes('zumba')) return 'zumba'
+    if (c.includes('creator')) return 'creator'
+    if (c.includes('art')) return 'art'
+    return 'art'
+  }
+
+  const openBulkModal = () => {
+    const initialKey = inferBulkKeyFromFilter()
+    const { recipients } = getBulkRecipients(initialKey)
+    setBulkKey(initialKey)
+    setBulkStyle('primary')
+    setBulkSubjectBase(getSuggestedBriefingSubject(initialKey, 'primary'))
+    setBulkIncludeRegIdInSubject(true)
+    setBulkSelectedEmails(buildDefaultSelection(initialKey, recipients, sentBriefingMap))
+    setBulkStatuses({})
+    setBulkProgress({ done: 0, total: 0, sent: 0, failed: 0 })
+    setBulkShowPreview(false)
+    setBulkNotice(null)
+    setBulkRunning(false)
+    bulkStopRef.current = false
+    setBulkOpen(true)
+  }
+
+  const handleBulkKeyChange = (nextKey: BwcBriefingKey) => {
+    const { recipients } = getBulkRecipients(nextKey)
+    setBulkKey(nextKey)
+    setBulkSubjectBase(getSuggestedBriefingSubject(nextKey, bulkStyle))
+    setBulkSelectedEmails(buildDefaultSelection(nextKey, recipients, sentBriefingMap))
+    setBulkStatuses({})
+    setBulkProgress({ done: 0, total: 0, sent: 0, failed: 0 })
+    setBulkNotice(null)
+  }
+
+  const handleBulkStyleChange = (nextStyle: BwcBriefingDeliveryStyle) => {
+    setBulkStyle(nextStyle)
+    setBulkSubjectBase(getSuggestedBriefingSubject(bulkKey, nextStyle))
+  }
+
+  const toggleBulkRecipient = (normEmail: string) => {
+    setBulkSelectedEmails((prev) => {
+      const next = new Set(prev)
+      if (next.has(normEmail)) next.delete(normEmail)
+      else next.add(normEmail)
+      return next
+    })
+  }
+
+  const bulkSubjectForRecipient = (registrationId: string) => {
+    const base = bulkSubjectBase.trim() || getSuggestedBriefingSubject(bulkKey, bulkStyle)
+    if (
+      bulkIncludeRegIdInSubject &&
+      bulkStyle === 'primary' &&
+      registrationId &&
+      registrationId.toLowerCase() !== 'pending' &&
+      !base.includes(registrationId)
+    ) {
+      return `${base} [${registrationId}]`
+    }
+    return base
+  }
+
+  const bulkSampleRecipient = useMemo(() => {
+    return (
+      bulkData.recipients.find((r) => bulkSelectedEmails.has(r.normEmail)) ||
+      bulkData.recipients[0] ||
+      null
+    )
+  }, [bulkData.recipients, bulkSelectedEmails])
+
+  const bulkPreviewHtml = useMemo(() => {
+    if (!bulkOpen || !bulkShowPreview) return ''
+    const firstName = bulkSampleRecipient?.firstName || 'Amlan'
+    const regId = bulkSampleRecipient?.registrationId || 'BWC-1001'
+    return renderBwcBriefingEmail({
+      key: bulkKey,
+      firstName,
+      registrationId: regId,
+      subjectOverride: bulkSubjectForRecipient(regId),
+      deliveryStyle: bulkStyle,
+    }).html
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    bulkOpen,
+    bulkShowPreview,
+    bulkKey,
+    bulkStyle,
+    bulkSubjectBase,
+    bulkIncludeRegIdInSubject,
+    bulkSampleRecipient,
+  ])
+
+  const handleSendBulkBriefings = async () => {
+    const targets = bulkData.recipients.filter((r) => bulkSelectedEmails.has(r.normEmail))
+    if (targets.length === 0 || bulkRunning) return
+
+    bulkStopRef.current = false
+    setBulkRunning(true)
+    setBulkNotice(null)
+    setBulkProgress({ done: 0, total: targets.length, sent: 0, failed: 0 })
+
+    const initStatuses: Record<
+      string,
+      { state: 'pending' | 'sending' | 'sent' | 'error'; error?: string }
+    > = {}
+    for (const t of targets) {
+      initStatuses[t.normEmail] = { state: 'pending' }
+    }
+    setBulkStatuses(initStatuses)
+
+    let sent = 0
+    let failed = 0
+    let done = 0
+    let stopped = false
+
+    for (let i = 0; i < targets.length; i++) {
+      if (bulkStopRef.current) {
+        stopped = true
+        break
+      }
+
+      const target = targets[i]
+      setBulkStatuses((prev) => ({
+        ...prev,
+        [target.normEmail]: { state: 'sending' },
+      }))
+
+      try {
+        const res = await fetch('/api/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'briefing',
+            to: target.email,
+            application: target.app,
+            templateKey: bulkKey,
+            firstName: target.firstName,
+            registrationId: target.registrationId,
+            subject: bulkSubjectForRecipient(target.registrationId),
+            deliveryStyle: bulkStyle,
+          }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || !data.success) {
+          failed += 1
+          setBulkStatuses((prev) => ({
+            ...prev,
+            [target.normEmail]: {
+              state: 'error',
+              error: data.error || 'Failed to send',
+            },
+          }))
+        } else {
+          sent += 1
+          markBriefingSent(target.normEmail, bulkKey)
+          setBulkSelectedEmails((prev) => {
+            const next = new Set(prev)
+            next.delete(target.normEmail)
+            return next
+          })
+          setBulkStatuses((prev) => ({
+            ...prev,
+            [target.normEmail]: { state: 'sent' },
+          }))
+        }
+      } catch {
+        failed += 1
+        setBulkStatuses((prev) => ({
+          ...prev,
+          [target.normEmail]: { state: 'error', error: 'Network error' },
+        }))
+      }
+
+      done += 1
+      setBulkProgress({ done, total: targets.length, sent, failed })
+
+      // Stay comfortably within Resend's per-second rate limit
+      if (i < targets.length - 1 && !bulkStopRef.current) {
+        await new Promise((resolve) => setTimeout(resolve, 650))
+      }
+    }
+
+    setBulkRunning(false)
+    const label = getBwcBriefingTemplate(bulkKey).label
+    const summary = stopped
+      ? `Stopped after ${done}/${targets.length}. Sent: ${sent}, Failed: ${failed}.`
+      : `Finished ${label} briefing: ${sent} sent, ${failed} failed (of ${targets.length}).`
+    setBulkNotice(summary)
+    setWaFeedback({
+      type: failed > 0 && sent === 0 ? 'error' : 'success',
+      text: summary,
+    })
+  }
 
   // Admin Email modal state (Resend Pass, Activity Briefing & Custom Email)
   const [emailTarget, setEmailTarget] = useState<ApplicationPayload | null>(null)
@@ -618,6 +944,9 @@ export default function DashboardClient({
             : `Custom email sent to ${data.to}.`
         setEmailSuccess(okMsg)
         setWaFeedback({ type: 'success', text: okMsg })
+        if (emailMode === 'briefing') {
+          markBriefingSent(recipient, briefingKey)
+        }
       }
     } catch {
       setEmailError('Network error while sending email.')
@@ -931,12 +1260,20 @@ export default function DashboardClient({
                 )}
               </div>
 
-              {/* Export & Result Count */}
-              <div className="flex items-center gap-3 self-start md:self-auto">
+              {/* Export, Bulk Briefing & Result Count */}
+              <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
                 <span className="text-xs text-[#a39b8f] font-medium">
                   Showing <strong className="text-white">{filteredApps.length}</strong> of{' '}
                   {applications.length}
                 </span>
+                <button
+                  type="button"
+                  onClick={openBulkModal}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#A8741A]/25 hover:bg-[#A8741A]/40 text-xs font-bold text-[#E8B85D] border border-[#A8741A]/60 transition cursor-pointer"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  Bulk Briefing
+                </button>
                 <button
                   type="button"
                   onClick={handleExportCsv}
@@ -1956,6 +2293,386 @@ export default function DashboardClient({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Briefing Emails by Category Modal */}
+      {bulkOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto"
+          onClick={() => !bulkRunning && setBulkOpen(false)}
+        >
+          <div
+            className="w-full max-w-3xl my-auto bg-[#1d1a17] border border-[#2f2a25] rounded-2xl shadow-2xl overflow-hidden text-[#F7ECEF]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#24201c] border-b border-[#2f2a25] flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E8B85D]">
+                  Brahmaputra Winter Carnival · Bulk Send
+                </span>
+                <h3 className="text-base font-bold text-white mt-0.5">
+                  Send Briefing Emails by Category
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={bulkRunning}
+                onClick={() => setBulkOpen(false)}
+                className="p-1.5 rounded-full text-[#a39b8f] hover:text-white hover:bg-[#2a2622] cursor-pointer disabled:opacity-40"
+                aria-label="Close bulk briefing modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+              {/* Category + Format */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                    Activity Category
+                  </label>
+                  <select
+                    disabled={bulkRunning}
+                    value={bulkKey}
+                    onChange={(e) => handleBulkKeyChange(e.target.value as BwcBriefingKey)}
+                    className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#E8B85D] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none cursor-pointer disabled:opacity-60"
+                  >
+                    {BWC_BRIEFING_TEMPLATES.map((tpl) => (
+                      <option key={tpl.key} value={tpl.key}>
+                        {tpl.label} — {tpl.schedule}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                    Format (Gmail Placement)
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5 bg-[#141210] p-1 rounded-xl border border-[#2a2622]">
+                    <button
+                      type="button"
+                      disabled={bulkRunning}
+                      onClick={() => handleBulkStyleChange('primary')}
+                      className={`py-2 px-2 rounded-lg text-[11px] font-bold transition cursor-pointer disabled:opacity-60 ${
+                        bulkStyle === 'primary'
+                          ? 'bg-[#16A34A]/20 text-[#86efac] border border-[#16A34A]/40'
+                          : 'text-[#a39b8f] hover:text-white border border-transparent'
+                      }`}
+                    >
+                      Primary Inbox (Clean)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={bulkRunning}
+                      onClick={() => handleBulkStyleChange('styled')}
+                      className={`py-2 px-2 rounded-lg text-[11px] font-bold transition cursor-pointer disabled:opacity-60 ${
+                        bulkStyle === 'styled'
+                          ? 'bg-[#A8741A]/30 text-[#E8B85D] border border-[#A8741A]/60'
+                          : 'text-[#a39b8f] hover:text-white border border-transparent'
+                      }`}
+                    >
+                      Original Styled Card
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Subject */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#a39b8f]">
+                  Subject (personalized automatically per candidate)
+                </label>
+                <input
+                  type="text"
+                  disabled={bulkRunning}
+                  value={bulkSubjectBase}
+                  onChange={(e) => setBulkSubjectBase(e.target.value)}
+                  className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#E8B85D] rounded-xl px-3.5 py-2 text-sm text-white outline-none disabled:opacity-60"
+                />
+                {bulkStyle === 'primary' && (
+                  <label className="inline-flex items-center gap-2 text-[11px] text-[#d8d2c8] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      disabled={bulkRunning}
+                      checked={bulkIncludeRegIdInSubject}
+                      onChange={(e) => setBulkIncludeRegIdInSubject(e.target.checked)}
+                      className="rounded border-[#38332e] bg-[#141210] accent-[#E8B85D]"
+                    />
+                    Append each candidate&apos;s <span className="font-mono text-[#E8B85D]">[Registration ID]</span> to subject
+                  </label>
+                )}
+              </div>
+
+              {/* Summary Stats & Preview Toggle */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#141210] border border-[#2a2622] rounded-xl px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>
+                    <strong className="text-white">{bulkData.recipients.length}</strong> unique emails
+                  </span>
+                  <span className="text-[#E8B85D]">
+                    <strong>{bulkSelectedEmails.size}</strong> selected
+                  </span>
+                  {bulkData.duplicateCount > 0 && (
+                    <span className="text-[#a39b8f]">
+                      {bulkData.duplicateCount} duplicate{bulkData.duplicateCount === 1 ? '' : 's'} merged
+                    </span>
+                  )}
+                  {bulkData.skippedNoEmail > 0 && (
+                    <span className="text-amber-300">
+                      {bulkData.skippedNoEmail} skipped (no/invalid email)
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={bulkRunning || bulkData.recipients.length === 0}
+                    onClick={() =>
+                      setBulkSelectedEmails(
+                        new Set(bulkData.recipients.map((r) => r.normEmail))
+                      )
+                    }
+                    className="text-[11px] font-bold text-[#d8d2c8] hover:text-white cursor-pointer disabled:opacity-40"
+                  >
+                    Select all
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkRunning || bulkSelectedEmails.size === 0}
+                    onClick={() => setBulkSelectedEmails(new Set())}
+                    className="text-[11px] font-bold text-[#a39b8f] hover:text-white cursor-pointer disabled:opacity-40"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBulkShowPreview((prev) => !prev)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2a2622] hover:bg-[#38332e] text-[11px] font-bold text-[#E8B85D] cursor-pointer"
+                  >
+                    {bulkShowPreview ? (
+                      <>
+                        <EyeOff className="w-3 h-3" />
+                        Hide Preview
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3 h-3" />
+                        Preview Sample
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Optional Sample Preview */}
+              {bulkShowPreview && (
+                <div
+                  className={`rounded-xl border border-[#38332e] overflow-hidden ${
+                    bulkStyle === 'primary' ? 'bg-white' : 'bg-[#EFE8DA]'
+                  }`}
+                >
+                  <div className="px-3 py-1.5 bg-[#24201c] border-b border-[#38332e] text-[11px] text-[#d8d2c8]">
+                    Previewing for{' '}
+                    <strong className="text-white">
+                      {bulkSampleRecipient?.firstName || 'Amlan'}
+                    </strong>{' '}
+                    ({bulkSampleRecipient?.registrationId || 'BWC-1001'}) — Subject:{' '}
+                    <span className="text-[#E8B85D]">
+                      {bulkSubjectForRecipient(bulkSampleRecipient?.registrationId || 'BWC-1001')}
+                    </span>
+                  </div>
+                  <iframe
+                    title="Bulk briefing sample preview"
+                    srcDoc={bulkPreviewHtml}
+                    sandbox=""
+                    className={`w-full h-[280px] border-0 ${
+                      bulkStyle === 'primary' ? 'bg-white' : 'bg-[#EFE8DA]'
+                    }`}
+                  />
+                </div>
+              )}
+
+              {/* Live Progress */}
+              {(bulkRunning || bulkProgress.total > 0) && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-white">
+                      Progress: {bulkProgress.done} / {bulkProgress.total}
+                    </span>
+                    <span className="text-[#a39b8f]">
+                      <span className="text-[#86efac] font-bold">{bulkProgress.sent} sent</span>
+                      {bulkProgress.failed > 0 && (
+                        <>
+                          {' · '}
+                          <span className="text-red-300 font-bold">
+                            {bulkProgress.failed} failed
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#141210] border border-[#2a2622] overflow-hidden">
+                    <div
+                      className="h-full bg-[#E8B85D] transition-all duration-300"
+                      style={{
+                        width: `${
+                          bulkProgress.total > 0
+                            ? Math.round((bulkProgress.done / bulkProgress.total) * 100)
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {bulkNotice && (
+                <div className="p-3 rounded-xl bg-[#16A34A]/15 border border-[#16A34A]/40 text-[#86efac] text-xs font-semibold flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{bulkNotice}</span>
+                </div>
+              )}
+
+              {/* Recipient List */}
+              <div className="border border-[#2a2622] rounded-xl overflow-hidden bg-[#141210]">
+                <div className="max-h-[260px] overflow-y-auto divide-y divide-[#24201c]">
+                  {bulkData.recipients.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-[#a39b8f]">
+                      No BWC candidates with valid email addresses found for{' '}
+                      <strong className="text-white">
+                        {getBwcBriefingTemplate(bulkKey).label}
+                      </strong>
+                      .
+                    </div>
+                  ) : (
+                    bulkData.recipients.map((r) => {
+                      const checked = bulkSelectedEmails.has(r.normEmail)
+                      const previouslySent = Boolean(sentBriefingMap[`${r.normEmail}::${bulkKey}`])
+                      const status = bulkStatuses[r.normEmail]
+
+                      return (
+                        <label
+                          key={r.normEmail}
+                          className={`flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs ${
+                            bulkRunning ? 'cursor-default' : 'cursor-pointer hover:bg-[#1d1a17]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <input
+                              type="checkbox"
+                              disabled={bulkRunning}
+                              checked={checked}
+                              onChange={() => toggleBulkRecipient(r.normEmail)}
+                              className="rounded border-[#38332e] bg-[#1d1a17] accent-[#E8B85D] shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-bold text-white truncate">
+                                  {r.app.contact_name || r.firstName}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded bg-[#2a2622] text-[#FFD400] font-mono text-[10px]">
+                                  {r.registrationId}
+                                </span>
+                                {r.isFamilyAddon && (
+                                  <span className="px-1.5 py-0.5 rounded bg-[#A8741A]/20 text-[#E8B85D] text-[10px] font-semibold">
+                                    Family Pass
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-[#a39b8f] truncate">{r.email}</div>
+                              {status?.state === 'error' && status.error && (
+                                <div className="text-[11px] text-red-300 mt-0.5">
+                                  {status.error}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="shrink-0">
+                            {status?.state === 'sending' && (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-[#E8B85D] font-bold">
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                                Sending
+                              </span>
+                            )}
+                            {status?.state === 'sent' && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#16A34A]/20 text-[#86efac] text-[10px] font-bold">
+                                Sent
+                              </span>
+                            )}
+                            {status?.state === 'error' && (
+                              <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-bold">
+                                Failed
+                              </span>
+                            )}
+                            {!status && previouslySent && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#16A34A]/15 text-[#86efac] border border-[#16A34A]/30 text-[10px] font-semibold">
+                                Sent earlier
+                              </span>
+                            )}
+                          </div>
+                        </label>
+                      )
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Footer note + Actions */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <div className="text-[11px] text-[#78716c]">
+                  Sent sequentially (650 ms apart) to respect Resend limits.{' '}
+                  {bulkData.recipients.some((r) => sentBriefingMap[`${r.normEmail}::${bulkKey}`]) &&
+                    !bulkRunning && (
+                      <button
+                        type="button"
+                        onClick={() => clearSentBriefingHistory(bulkKey)}
+                        className="text-[#a39b8f] hover:text-white underline cursor-pointer"
+                      >
+                        Reset sent markers
+                      </button>
+                    )}
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  {bulkRunning ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        bulkStopRef.current = true
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600/80 hover:bg-red-600 text-xs font-bold text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Stop Sending
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setBulkOpen(false)}
+                        className="px-4 py-2 rounded-xl bg-[#2a2622] hover:bg-[#38332e] text-xs font-bold text-[#d8d2c8] cursor-pointer"
+                      >
+                        Close
+                      </button>
+                      <button
+                        type="button"
+                        disabled={bulkSelectedEmails.size === 0}
+                        onClick={handleSendBulkBriefings}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#A8741A] hover:bg-[#8E6114] text-xs font-bold text-white cursor-pointer disabled:opacity-40"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        Send to {bulkSelectedEmails.size} Recipient
+                        {bulkSelectedEmails.size === 1 ? '' : 's'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
