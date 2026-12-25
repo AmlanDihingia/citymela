@@ -25,7 +25,19 @@ import {
   Mail,
   History,
   Gift,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
+import {
+  BWC_BRIEFING_TEMPLATES,
+  type BwcBriefingDeliveryStyle,
+  type BwcBriefingKey,
+  detectAllBwcBriefingKeys,
+  extractFirstName,
+  getBwcBriefingTemplate,
+  getSuggestedBriefingSubject,
+  renderBwcBriefingEmail,
+} from '@/lib/bwc-briefing-templates'
 import ScanLogsPanel from '@/components/ScanLogsPanel'
 import {
   ScanLog,
@@ -157,13 +169,23 @@ export default function DashboardClient({
   } | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
 
-  // Admin Email modal state (Resend Pass & Custom Email)
+  // Admin Email modal state (Resend Pass, Activity Briefing & Custom Email)
   const [emailTarget, setEmailTarget] = useState<ApplicationPayload | null>(null)
-  const [emailMode, setEmailMode] = useState<'resend_pass' | 'custom'>('resend_pass')
+  const [emailMode, setEmailMode] = useState<'resend_pass' | 'briefing' | 'custom'>('resend_pass')
   const [emailTo, setEmailTo] = useState('')
   const [emailSubject, setEmailSubject] = useState('')
   const [emailMessage, setEmailMessage] = useState('')
   const [emailIncludePassLink, setEmailIncludePassLink] = useState(true)
+  const [briefingKey, setBriefingKey] = useState<BwcBriefingKey>('art')
+  const [briefingDeliveryStyle, setBriefingDeliveryStyle] =
+    useState<BwcBriefingDeliveryStyle>('primary')
+  const [briefingFirstName, setBriefingFirstName] = useState('')
+  const [briefingRegId, setBriefingRegId] = useState('')
+  const [briefingSubject, setBriefingSubject] = useState(
+    getSuggestedBriefingSubject('art', 'primary')
+  )
+  const [detectedBriefings, setDetectedBriefings] = useState<BwcBriefingKey[]>([])
+  const [showBriefingPreview, setShowBriefingPreview] = useState(false)
   const [sendingEmail, setSendingEmail] = useState(false)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [emailSuccess, setEmailSuccess] = useState<string | null>(null)
@@ -470,6 +492,8 @@ export default function DashboardClient({
 
   const openEmailModal = (app: ApplicationPayload) => {
     const festTitle = getFestivalTitle(app)
+    const detected = detectAllBwcBriefingKeys(app)
+    const initialKey: BwcBriefingKey = detected[0] || 'art'
     setEmailTarget(app)
     setEmailMode('resend_pass')
     setEmailTo((app.email || '').trim())
@@ -480,9 +504,53 @@ export default function DashboardClient({
     )
     setEmailMessage('')
     setEmailIncludePassLink(Boolean(app.ticket_id))
+    const initialRegId = (app.ticket_id || '').trim()
+    setDetectedBriefings(detected)
+    setBriefingKey(initialKey)
+    setBriefingDeliveryStyle('primary')
+    setBriefingFirstName(extractFirstName(app.contact_name || app.brand_name))
+    setBriefingRegId(initialRegId)
+    setBriefingSubject(getSuggestedBriefingSubject(initialKey, 'primary', initialRegId))
+    setShowBriefingPreview(false)
     setEmailError(null)
     setEmailSuccess(null)
   }
+
+  const handleSelectBriefingTemplate = (nextKey: BwcBriefingKey) => {
+    setBriefingKey(nextKey)
+    setBriefingSubject(
+      getSuggestedBriefingSubject(nextKey, briefingDeliveryStyle, briefingRegId)
+    )
+    setEmailError(null)
+    setEmailSuccess(null)
+  }
+
+  const handleSelectBriefingStyle = (nextStyle: BwcBriefingDeliveryStyle) => {
+    setBriefingDeliveryStyle(nextStyle)
+    setBriefingSubject(getSuggestedBriefingSubject(briefingKey, nextStyle, briefingRegId))
+    setEmailError(null)
+    setEmailSuccess(null)
+  }
+
+  const briefingPreviewHtml = useMemo(() => {
+    if (!emailTarget || emailMode !== 'briefing' || !showBriefingPreview) return ''
+    return renderBwcBriefingEmail({
+      key: briefingKey,
+      firstName: briefingFirstName,
+      registrationId: briefingRegId,
+      subjectOverride: briefingSubject,
+      deliveryStyle: briefingDeliveryStyle,
+    }).html
+  }, [
+    emailTarget,
+    emailMode,
+    showBriefingPreview,
+    briefingKey,
+    briefingFirstName,
+    briefingRegId,
+    briefingSubject,
+    briefingDeliveryStyle,
+  ])
 
   const handleSendEmail = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -499,6 +567,11 @@ export default function DashboardClient({
       return
     }
 
+    if (emailMode === 'briefing' && !briefingSubject.trim()) {
+      setEmailError('Please enter an email subject.')
+      return
+    }
+
     setSendingEmail(true)
     setEmailError(null)
     setEmailSuccess(null)
@@ -507,15 +580,28 @@ export default function DashboardClient({
       const res = await fetch('/api/email/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: emailMode,
-          to: recipient,
-          application: emailTarget,
-          subject: emailMode === 'custom' ? emailSubject.trim() : undefined,
-          message: emailMode === 'custom' ? emailMessage.trim() : undefined,
-          includePassLink: emailMode === 'custom' ? emailIncludePassLink : undefined,
-          festivalName: getFestivalTitle(emailTarget),
-        }),
+        body: JSON.stringify(
+          emailMode === 'briefing'
+            ? {
+                mode: 'briefing',
+                to: recipient,
+                application: emailTarget,
+                templateKey: briefingKey,
+                firstName: briefingFirstName.trim() || undefined,
+                registrationId: briefingRegId.trim() || undefined,
+                subject: briefingSubject.trim() || undefined,
+                deliveryStyle: briefingDeliveryStyle,
+              }
+            : {
+                mode: emailMode,
+                to: recipient,
+                application: emailTarget,
+                subject: emailMode === 'custom' ? emailSubject.trim() : undefined,
+                message: emailMode === 'custom' ? emailMessage.trim() : undefined,
+                includePassLink: emailMode === 'custom' ? emailIncludePassLink : undefined,
+                festivalName: getFestivalTitle(emailTarget),
+              }
+        ),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.success) {
@@ -527,6 +613,8 @@ export default function DashboardClient({
             ? data.totalCount > 1
               ? `Pass & confirmation bundle (${data.sentCount}/${data.totalCount} emails) sent to ${data.to}.${data.warning ? ` Note: ${data.warning}` : ''}`
               : `Pass confirmation email sent to ${data.to}.`
+            : emailMode === 'briefing'
+            ? `${getBwcBriefingTemplate(briefingKey).label} briefing sent to ${data.to}.`
             : `Custom email sent to ${data.to}.`
         setEmailSuccess(okMsg)
         setWaFeedback({ type: 'success', text: okMsg })
@@ -1477,14 +1565,16 @@ export default function DashboardClient({
         </div>
       )}
 
-      {/* Admin Email Modal (Resend Pass & Custom Message) */}
+      {/* Admin Email Modal (Resend Pass, Activity Briefing & Custom Message) */}
       {emailTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto"
           onClick={() => !sendingEmail && setEmailTarget(null)}
         >
           <div
-            className="w-full max-w-lg bg-[#1d1a17] border border-[#2f2a25] rounded-2xl shadow-2xl overflow-hidden text-[#F7ECEF]"
+            className={`w-full ${
+              emailMode === 'briefing' && showBriefingPreview ? 'max-w-3xl' : 'max-w-lg'
+            } my-auto bg-[#1d1a17] border border-[#2f2a25] rounded-2xl shadow-2xl overflow-hidden text-[#F7ECEF] transition-all`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-4 bg-[#24201c] border-b border-[#2f2a25] flex items-center justify-between gap-3">
@@ -1531,30 +1621,47 @@ export default function DashboardClient({
               </div>
 
               {/* Mode Switcher */}
-              <div className="grid grid-cols-2 gap-1.5 bg-[#141210] p-1 rounded-xl border border-[#2a2622]">
+              <div className="grid grid-cols-3 gap-1.5 bg-[#141210] p-1 rounded-xl border border-[#2a2622]">
                 <button
                   type="button"
                   onClick={() => {
                     setEmailMode('resend_pass')
+                    setShowBriefingPreview(false)
                     setEmailError(null)
                     setEmailSuccess(null)
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  className={`py-2 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     emailMode === 'resend_pass'
                       ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
                       : 'text-[#a39b8f] hover:text-white border border-transparent'
                   }`}
                 >
-                  Resend Pass Email
+                  Resend Pass
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailMode('briefing')
+                    setEmailError(null)
+                    setEmailSuccess(null)
+                  }}
+                  className={`py-2 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    emailMode === 'briefing'
+                      ? 'bg-[#A8741A]/30 text-[#E8B85D] border border-[#A8741A]/60'
+                      : 'text-[#a39b8f] hover:text-white border border-transparent'
+                  }`}
+                >
+                  Briefing Email
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setEmailMode('custom')
+                    setShowBriefingPreview(false)
                     setEmailError(null)
                     setEmailSuccess(null)
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  className={`py-2 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     emailMode === 'custom'
                       ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
                       : 'text-[#a39b8f] hover:text-white border border-transparent'
@@ -1592,6 +1699,168 @@ export default function DashboardClient({
                   {classifyFestival(emailTarget) === 'bwc'
                     ? ' (including any bundled BWC activity/add-on emails).'
                     : '.'}
+                </div>
+              ) : emailMode === 'briefing' ? (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                      Activity Briefing Template
+                    </label>
+                    <select
+                      value={briefingKey}
+                      onChange={(e) =>
+                        handleSelectBriefingTemplate(e.target.value as BwcBriefingKey)
+                      }
+                      className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#E8B85D] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none cursor-pointer"
+                    >
+                      {BWC_BRIEFING_TEMPLATES.map((tpl) => (
+                        <option key={tpl.key} value={tpl.key}>
+                          {tpl.label} — {tpl.schedule}
+                        </option>
+                      ))}
+                    </select>
+                    {detectedBriefings.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span className="text-[11px] text-[#a39b8f]">Detected:</span>
+                        {detectedBriefings.map((key) => {
+                          const tpl = getBwcBriefingTemplate(key)
+                          const active = briefingKey === key
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => handleSelectBriefingTemplate(key)}
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                                active
+                                  ? 'bg-[#A8741A]/30 border-[#E8B85D] text-[#E8B85D]'
+                                  : 'bg-[#141210] border-[#38332e] text-[#d8d2c8] hover:border-[#E8B85D]/60'
+                              }`}
+                            >
+                              {tpl.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                        First Name <span className="text-[#78716c] font-normal">({`{{first_name}}`})</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={briefingFirstName}
+                        onChange={(e) => setBriefingFirstName(e.target.value)}
+                        placeholder="e.g. Amlan"
+                        className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#E8B85D] rounded-xl px-3.5 py-2 text-sm text-white placeholder-[#78716c] outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                        Registration ID{' '}
+                        <span className="text-[#78716c] font-normal">({`{{registration_id}}`})</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={briefingRegId}
+                        onChange={(e) => setBriefingRegId(e.target.value)}
+                        placeholder="e.g. BWC-123456"
+                        className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#E8B85D] rounded-xl px-3.5 py-2 text-sm text-white font-mono placeholder-[#78716c] outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                      Format (Gmail Placement)
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5 bg-[#141210] p-1 rounded-xl border border-[#2a2622]">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectBriefingStyle('primary')}
+                        className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                          briefingDeliveryStyle === 'primary'
+                            ? 'bg-[#16A34A]/20 text-[#86efac] border border-[#16A34A]/40'
+                            : 'text-[#a39b8f] hover:text-white border border-transparent'
+                        }`}
+                      >
+                        Primary Inbox (Clean)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectBriefingStyle('styled')}
+                        className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                          briefingDeliveryStyle === 'styled'
+                            ? 'bg-[#A8741A]/30 text-[#E8B85D] border border-[#A8741A]/60'
+                            : 'text-[#a39b8f] hover:text-white border border-transparent'
+                        }`}
+                      >
+                        Original Styled Card
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-[#78716c] mt-1">
+                      {briefingDeliveryStyle === 'primary'
+                        ? 'Strips promo cross-sell, social links, marketing footer & nested tables for best Primary-tab delivery.'
+                        : 'Sends the original gold card HTML as-is (more likely to land in Gmail Promotions).'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#a39b8f] mb-1.5">
+                      Subject
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={briefingSubject}
+                      onChange={(e) => setBriefingSubject(e.target.value)}
+                      className="w-full bg-[#141210] border border-[#2f2a25] focus:border-[#E8B85D] rounded-xl px-3.5 py-2 text-sm text-white placeholder-[#78716c] outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-[#a39b8f] truncate">
+                      {getBwcBriefingTemplate(briefingKey).previewText}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowBriefingPreview((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a2622] hover:bg-[#38332e] text-xs font-bold text-[#E8B85D] shrink-0 cursor-pointer transition"
+                    >
+                      {showBriefingPreview ? (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5" />
+                          Hide Preview
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5" />
+                          Preview Email
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {showBriefingPreview && (
+                    <div
+                      className={`rounded-xl border border-[#38332e] overflow-hidden ${
+                        briefingDeliveryStyle === 'primary' ? 'bg-white' : 'bg-[#EFE8DA]'
+                      }`}
+                    >
+                      <iframe
+                        title="Briefing email preview"
+                        srcDoc={briefingPreviewHtml}
+                        sandbox=""
+                        className={`w-full h-[380px] border-0 ${
+                          briefingDeliveryStyle === 'primary' ? 'bg-white' : 'bg-[#EFE8DA]'
+                        }`}
+                      />
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
@@ -1663,7 +1932,11 @@ export default function DashboardClient({
                 <button
                   type="submit"
                   disabled={sendingEmail}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-50 ${
+                    emailMode === 'briefing'
+                      ? 'bg-[#A8741A] hover:bg-[#8E6114]'
+                      : 'bg-sky-600 hover:bg-sky-500'
+                  }`}
                 >
                   {sendingEmail ? (
                     <>
@@ -1673,7 +1946,11 @@ export default function DashboardClient({
                   ) : (
                     <>
                       <Mail className="w-3.5 h-3.5" />
-                      {emailMode === 'resend_pass' ? 'Send Pass Email' : 'Send Custom Email'}
+                      {emailMode === 'resend_pass'
+                        ? 'Send Pass Email'
+                        : emailMode === 'briefing'
+                        ? 'Send Briefing Email'
+                        : 'Send Custom Email'}
                     </>
                   )}
                 </button>

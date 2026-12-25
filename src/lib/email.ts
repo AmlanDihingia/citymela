@@ -2,6 +2,11 @@ import { Resend } from 'resend'
 import QRCode from 'qrcode'
 import { ApplicationPayload } from './supabase'
 import { buildBwcEmailBundle } from './bwc-email-templates'
+import {
+  renderBwcBriefingEmail,
+  type BwcBriefingDeliveryStyle,
+  type BwcBriefingKey,
+} from './bwc-briefing-templates'
 
 // Read API key at module load — it never changes at runtime
 const resendApiKey = process.env.RESEND_API_KEY
@@ -938,6 +943,24 @@ export type CustomEmailResult = {
   error?: string
 }
 
+export type BwcBriefingEmailPayload = {
+  to: string
+  templateKey: BwcBriefingKey
+  firstName?: string
+  registrationId?: string
+  subject?: string
+  deliveryStyle?: BwcBriefingDeliveryStyle
+}
+
+export type BwcBriefingEmailResult = {
+  sent: boolean
+  to: string
+  subject: string
+  templateKey: BwcBriefingKey
+  resendId?: string
+  error?: string
+}
+
 function getCustomerEmailSubject(data: ApplicationPayload, ticketId: string): string {
   const isBwc = isBwcType(data)
   const isChristmas = isChristmasTownType(data)
@@ -1226,6 +1249,80 @@ export async function sendCustomEmail(payload: CustomEmailPayload): Promise<Cust
     return {
       sent: false,
       to: recipient,
+      error: err instanceof Error ? err.message : 'Unknown error',
+    }
+  }
+}
+
+export async function sendBwcBriefingEmail(
+  payload: BwcBriefingEmailPayload
+): Promise<BwcBriefingEmailResult> {
+  const recipient = (payload.to || '').trim()
+  const rendered = renderBwcBriefingEmail({
+    key: payload.templateKey,
+    firstName: payload.firstName,
+    registrationId: payload.registrationId,
+    subjectOverride: payload.subject,
+    deliveryStyle: payload.deliveryStyle,
+  })
+
+  if (!resend) {
+    return {
+      sent: false,
+      to: recipient,
+      subject: rendered.subject,
+      templateKey: rendered.key,
+      error: 'RESEND_API_KEY is not configured',
+    }
+  }
+
+  if (!recipient) {
+    return {
+      sent: false,
+      to: '',
+      subject: rendered.subject,
+      templateKey: rendered.key,
+      error: 'Recipient email address is required',
+    }
+  }
+
+  const { FROM_EMAIL, ADMIN_EMAIL } = getEmailConfig()
+
+  try {
+    const response = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: recipient,
+      replyTo: ADMIN_EMAIL,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+    })
+
+    if (response.error) {
+      console.error(`Resend BWC Briefing Error (${rendered.key}):`, response.error)
+      return {
+        sent: false,
+        to: recipient,
+        subject: rendered.subject,
+        templateKey: rendered.key,
+        error: response.error.message,
+      }
+    }
+
+    return {
+      sent: true,
+      to: recipient,
+      subject: rendered.subject,
+      templateKey: rendered.key,
+      resendId: response.data?.id,
+    }
+  } catch (err: unknown) {
+    console.error('Failed to send BWC briefing email:', err)
+    return {
+      sent: false,
+      to: recipient,
+      subject: rendered.subject,
+      templateKey: rendered.key,
       error: err instanceof Error ? err.message : 'Unknown error',
     }
   }

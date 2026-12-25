@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdminUser } from '@/lib/admin-auth'
-import { sendCustomEmail, sendCustomerPassEmail } from '@/lib/email'
+import { sendBwcBriefingEmail, sendCustomEmail, sendCustomerPassEmail } from '@/lib/email'
+import { extractFirstName, isBwcBriefingKey } from '@/lib/bwc-briefing-templates'
 import { ApplicationPayload } from '@/lib/supabase'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -13,13 +14,23 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json()
-    const mode = body?.mode === 'custom' ? 'custom' : body?.mode === 'resend_pass' ? 'resend_pass' : null
+    const mode =
+      body?.mode === 'custom'
+        ? 'custom'
+        : body?.mode === 'resend_pass'
+        ? 'resend_pass'
+        : body?.mode === 'briefing'
+        ? 'briefing'
+        : null
     const application = body?.application as ApplicationPayload | undefined
     const to = String(body?.to ?? application?.email ?? '').trim()
 
     if (!mode) {
       return NextResponse.json(
-        { success: false, error: 'Invalid mode. Expected "resend_pass" or "custom".' },
+        {
+          success: false,
+          error: 'Invalid mode. Expected "resend_pass", "briefing", or "custom".',
+        },
         { status: 400 }
       )
     }
@@ -60,6 +71,57 @@ export async function POST(request: Request) {
         totalCount: result.totalCount,
         subjects: result.subjects,
         warning: result.error,
+      })
+    }
+
+    if (mode === 'briefing') {
+      const templateKey = body?.templateKey
+      if (!isBwcBriefingKey(templateKey)) {
+        return NextResponse.json(
+          { success: false, error: 'Please select a valid activity briefing template.' },
+          { status: 400 }
+        )
+      }
+
+      const firstName =
+        String(body?.firstName ?? '').trim() ||
+        extractFirstName(application?.contact_name || application?.brand_name)
+      const registrationId =
+        String(body?.registrationId ?? '').trim() ||
+        String(application?.ticket_id ?? '').trim() ||
+        'Pending'
+      const subjectOverride = String(body?.subject ?? '').trim() || undefined
+      const deliveryStyle = body?.deliveryStyle === 'styled' ? 'styled' : 'primary'
+
+      const result = await sendBwcBriefingEmail({
+        to,
+        templateKey,
+        firstName,
+        registrationId,
+        subject: subjectOverride,
+        deliveryStyle,
+      })
+
+      if (!result.sent) {
+        return NextResponse.json(
+          {
+            success: false,
+            mode,
+            to: result.to,
+            templateKey: result.templateKey,
+            error: result.error || 'Failed to send briefing email.',
+          },
+          { status: 500 }
+        )
+      }
+
+      return NextResponse.json({
+        success: true,
+        mode,
+        to: result.to,
+        templateKey: result.templateKey,
+        subject: result.subject,
+        resendId: result.resendId,
       })
     }
 
